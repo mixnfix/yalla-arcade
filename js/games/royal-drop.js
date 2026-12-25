@@ -86,22 +86,20 @@
     function drawCuteFruit(x, y, r, tierIdx, rot = 0, squash = 1, isWild = false) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(2 - squash, squash);
       if (isWild) {
-        ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 16;
+        Draw.ambientGlow(ctx, 0, 0, r * 1.9, '#fbbf24', 0.44);
         Draw.glossySphere(ctx, 0, 0, r, '#fef9c3', '#f59e0b', '#0ea5e9', false);
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#ffffff'; ctx.font = '900 15px system-ui'; ctx.textAlign = 'center';
         ctx.fillText('★', 0, 5.5);
         ctx.restore(); return;
       }
 
       const sp = TIERS[tierIdx];
-      if (sp.gold) { ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 14; }
+      if (sp.gold) Draw.ambientGlow(ctx, 0, 0, r * 1.55, '#fbbf24', 0.36);
       Draw.glossySphere(ctx, 0, 0, r, sp.light, sp.mid, sp.dark, false);
-      ctx.shadowBlur = 0;
 
       if (sp.gold) {
         ctx.strokeStyle = 'rgba(146, 64, 14, 0.35)'; ctx.lineWidth = 3;
-        for (let o = -0.5; o <= 0.5; o += 0.5) { ctx.beginPath(); ctx.ellipse(0, 0, r * Math.abs(o) + 6, r - 2, 0, 0, Math.PI * 2); ctx.stroke(); }
+        for (let o = -0.5; o <= 0.5; o += 0.5) { ctx.beginPath(); ctx.ellipse(0, 0, r * Math.abs(o) + 6, Math.max(1, r - 2), 0, 0, Math.PI * 2); ctx.stroke(); }
       }
       if (sp.seeds) {
         ctx.fillStyle = '#fef08a';
@@ -116,10 +114,21 @@
       }
 
       const eyeGap = Math.max(4, r * 0.28), eyeR = Math.max(1.8, r * 0.105);
-      ctx.fillStyle = '#1e1b4b';
-      ctx.beginPath(); ctx.arc(-eyeGap, 0, eyeR, 0, Math.PI * 2); ctx.arc(eyeGap, 0, eyeR, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(-eyeGap - eyeR * 0.3, -eyeR * 0.35, eyeR * 0.42, 0, Math.PI * 2); ctx.arc(eyeGap - eyeR * 0.3, -eyeR * 0.35, eyeR * 0.42, 0, Math.PI * 2); ctx.fill();
+      const blinking = ((elapsed + tierIdx * 0.7) % 3.9) > 3.76;
+      if (blinking) {
+        ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = Math.max(1.3, r * 0.055); ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(-eyeGap, eyeR * 0.15, eyeR * 0.9, Math.PI + 0.3, -0.3);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(eyeGap, eyeR * 0.15, eyeR * 0.9, Math.PI + 0.3, -0.3);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#1e1b4b';
+        ctx.beginPath(); ctx.arc(-eyeGap, 0, eyeR, 0, Math.PI * 2); ctx.arc(eyeGap, 0, eyeR, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-eyeGap - eyeR * 0.3, -eyeR * 0.35, eyeR * 0.42, 0, Math.PI * 2); ctx.arc(eyeGap - eyeR * 0.3, -eyeR * 0.35, eyeR * 0.42, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.fillStyle = 'rgba(255, 140, 175, 0.45)';
       ctx.beginPath(); ctx.ellipse(-eyeGap * 1.45, eyeR * 1.3, eyeR * 1.15, eyeR * 0.65, 0, 0, Math.PI * 2); ctx.ellipse(eyeGap * 1.45, eyeR * 1.3, eyeR * 1.15, eyeR * 0.65, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = Math.max(1.2, r * 0.055); ctx.lineCap = 'round';
@@ -210,13 +219,20 @@
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, world.bg[0]); bg.addColorStop(0.55, world.bg[1]); bg.addColorStop(1, world.bg[2]);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      Draw.godRays(ctx, W, H, elapsed, 'rgba(254,243,199,0.065)', 3);
+
+      // Subtle background wall wainscot / shelf trim
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      ctx.fillRect(0, JAR.y + 42, W, 6);
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillRect(0, JAR.y + 48, W, 2);
 
       const beam = ctx.createRadialGradient(W * 0.2, 20, 10, W * 0.4, H * 0.4, W);
       beam.addColorStop(0, 'rgba(254, 243, 199, 0.16)'); beam.addColorStop(1, 'rgba(254, 243, 199, 0)');
       ctx.fillStyle = beam; ctx.fillRect(0, 0, W, H);
 
       ctx.fillStyle = world.table; ctx.fillRect(0, JAR.y + JAR.h - 4, W, H - (JAR.y + JAR.h) + 4);
-      ctx.fillStyle = 'rgba(255,215,170,0.16)'; ctx.fillRect(0, JAR.y + JAR.h - 4, W, 3);
+      ctx.fillStyle = 'rgba(255,215,170,0.22)'; ctx.fillRect(0, JAR.y + JAR.h - 4, W, 3);
 
       const jarG = ctx.createLinearGradient(JAR.x, 0, JAR.x + JAR.w, 0);
       jarG.addColorStop(0, 'rgba(255,255,255,0.12)'); jarG.addColorStop(0.15, 'rgba(255,255,255,0.03)');
@@ -237,20 +253,27 @@
 
       bodies.forEach(b => drawCuteFruit(b.x, b.y, b.r, b.tier, b.rot, b.squash, b.wild));
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 3;
+      // Crystal jar rim lip & dual glass specular streaks
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.roundRect(JAR.x, JAR.y, JAR.w, JAR.h, 22); ctx.stroke();
+      const lipG = ctx.createLinearGradient(0, JAR.y - 5, 0, JAR.y + 4);
+      lipG.addColorStop(0, 'rgba(255,255,255,0.52)'); lipG.addColorStop(1, 'rgba(255,255,255,0.14)');
+      ctx.fillStyle = lipG;
+      ctx.beginPath(); ctx.roundRect(JAR.x - 5, JAR.y - 5, JAR.w + 10, 9, 5); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.10)';
       ctx.beginPath(); ctx.roundRect(JAR.x + 8, JAR.y + 18, 8, JAR.h - 40, 4); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath(); ctx.roundRect(JAR.x + JAR.w - 14, JAR.y + 26, 5, JAR.h - 56, 3); ctx.fill();
 
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(W - 64, 10, 52, 40, 12); ctx.fill();
+      Draw.hudPill(ctx, W - 64, 10, 52, 40);
       ctx.fillStyle = '#fde68a'; ctx.font = '700 10px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.fillText('التالي', W - 38, 22);
       drawCuteFruit(W - 38, 36, Math.min(11, TIERS[nextTier].r * 0.62), nextTier, 0, 1, false);
 
+      Draw.hudPill(ctx, 10, 8, 126, 18);
       ctx.fillStyle = '#fef3c7'; ctx.font = '800 12px Tajawal, system-ui'; ctx.textAlign = 'left';
-      ctx.fillText(`الهدف: ${score}/${GOAL_SCORE}`, 14, 22);
+      ctx.fillText(`الهدف: ${score}/${GOAL_SCORE}`, 16, 21);
       const prog = Math.min(1, score / GOAL_SCORE);
-      ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.roundRect(14, 28, 118, 6, 3); ctx.fill();
-      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.roundRect(14, 28, 118 * prog, 6, 3); ctx.fill();
+      Draw.hudBar(ctx, 14, 29, 118, 7, prog, '#f59e0b', '#fde047');
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

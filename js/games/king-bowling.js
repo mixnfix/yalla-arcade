@@ -359,12 +359,34 @@
       ctx.stroke();
 
       // Glowing side rails (highlighted strongly when Bumpers active)
+      Draw.ambientGlow(ctx, W / 2 - TOP_HALF_W, TOP_Y + 26, 38, HAS_BUMPERS ? '#4ade80' : alley.rail, 0.28);
+      Draw.ambientGlow(ctx, W / 2 + TOP_HALF_W, TOP_Y + 26, 38, HAS_BUMPERS ? '#4ade80' : alley.rail, 0.28);
       ctx.strokeStyle = HAS_BUMPERS ? '#4ade80' : alley.rail;
       ctx.lineWidth = HAS_BUMPERS ? 4 : 2.2;
       ctx.beginPath();
       ctx.moveTo(W / 2 - TOP_HALF_W, TOP_Y); ctx.lineTo(W / 2 - BOT_HALF_W, BOT_Y + 24);
       ctx.moveTo(W / 2 + TOP_HALF_W, TOP_Y); ctx.lineTo(W / 2 + BOT_HALF_W, BOT_Y + 24);
       ctx.stroke();
+
+      // Overhead lane reflection sheen & foul line + range dots
+      const laneSheen = ctx.createLinearGradient(0, TOP_Y, 0, BOT_Y);
+      laneSheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+      laneSheen.addColorStop(0.45, 'rgba(255,255,255,0.03)');
+      laneSheen.addColorStop(1, 'rgba(0,0,0,0.08)');
+      ctx.fillStyle = laneSheen;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - TOP_HALF_W, TOP_Y); ctx.lineTo(W / 2 + TOP_HALF_W, TOP_Y);
+      ctx.lineTo(W / 2 + BOT_HALF_W, BOT_Y + 24); ctx.lineTo(W / 2 - BOT_HALF_W, BOT_Y + 24);
+      ctx.closePath(); ctx.fill();
+
+      const fL = project(-1, 0.14), fR = project(1, 0.14);
+      ctx.strokeStyle = 'rgba(244,63,94,0.55)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(fL.x, fL.y); ctx.lineTo(fR.x, fR.y); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      [-0.6, -0.3, 0, 0.3, 0.6].forEach(dx => {
+        const dp = project(dx, 0.18);
+        ctx.beginPath(); ctx.arc(dp.x, dp.y, Math.max(1.2, 2.2 * dp.scale), 0, Math.PI * 2); ctx.fill();
+      });
 
       // Aiming lane arrows
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
@@ -387,6 +409,7 @@
       if (p.removed) return;
       const pr = project(p.lx, p.lz);
       const s = pr.scale;
+      if (p.isKing) Draw.ambientGlow(ctx, pr.x, pr.y - 18 * s, 26 * s, '#fbbf24', 0.36);
       ctx.save();
       ctx.translate(pr.x, pr.y);
       if (p.knocked) {
@@ -395,7 +418,7 @@
       }
       // Ground shadow
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.beginPath(); ctx.ellipse(0, 3 * s, 9 * s, 3.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 3 * s, Math.max(1, 9 * s), Math.max(0.5, 3.5 * s), 0, 0, Math.PI * 2); ctx.fill();
 
       // Classic Pin Silhouette
       const bodyG = ctx.createLinearGradient(-8 * s, 0, 8 * s, 0);
@@ -406,32 +429,37 @@
       }
       ctx.fillStyle = bodyG;
       ctx.beginPath();
-      ctx.ellipse(0, -10 * s, 8.5 * s, 14 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -10 * s, Math.max(1, 8.5 * s), Math.max(1, 14 * s), 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Vertical glossy highlight streak
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.ellipse(-3 * s, -12 * s, Math.max(0.5, 1.8 * s), Math.max(1, 8 * s), -0.1, 0, Math.PI * 2);
       ctx.fill();
       // Neck & head
-      ctx.beginPath(); ctx.ellipse(0, -28 * s, 5.2 * s, 7 * s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = bodyG;
+      ctx.beginPath(); ctx.ellipse(0, -28 * s, Math.max(1, 5.2 * s), Math.max(1, 7 * s), 0, 0, Math.PI * 2); ctx.fill();
       // Red stripes around neck
       ctx.fillStyle = '#dc2626';
       ctx.fillRect(-5.2 * s, -23 * s, 10.4 * s, 2.5 * s);
       ctx.fillRect(-5.8 * s, -19 * s, 11.6 * s, 2 * s);
       if (p.isKing) {
-        ctx.fillStyle = '#fde047';
-        ctx.font = `900 ${Math.max(9, Math.round(13 * s))}px Tajawal, system-ui`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('👑', 0, -39 * s);
+        Draw.crown(ctx, 0, -39 * s, Math.max(5, 8.5 * s));
       }
       ctx.restore();
     }
 
     function drawBowlingBall(x, y, r, rot) {
       Draw.glossySphere(ctx, x, y, r, alley.ball[0], alley.ball[1], alley.ball[2], false);
-      // 3 finger holes rotating smoothly
+      // Marble swirl & 3 finger holes rotating smoothly
       ctx.save();
       ctx.translate(x, y); ctx.rotate(rot);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = Math.max(1, r * 0.09); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(1, r * 0.62), 0.4, 2.1); ctx.stroke();
       ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
-      ctx.beginPath(); ctx.arc(-r * 0.22, -r * 0.22, r * 0.12, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(r * 0.14, -r * 0.28, r * 0.12, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(0, r * 0.06, r * 0.13, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-r * 0.22, -r * 0.22, Math.max(0.6, r * 0.12), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(r * 0.14, -r * 0.28, Math.max(0.6, r * 0.12), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, r * 0.06, Math.max(0.6, r * 0.13), 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
@@ -463,7 +491,7 @@
       trail.forEach(tr => {
         const a = Math.max(0, tr.life / 0.28);
         ctx.fillStyle = tr.curved ? `rgba(250, 204, 21, ${a * 0.58})` : `rgba(255, 255, 255, ${a * 0.35})`;
-        ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r * a * 0.85, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(tr.x, tr.y, Math.max(0.5, tr.r * a * 0.85), 0, Math.PI * 2); ctx.fill();
       });
 
       // Bowling Ball
@@ -474,18 +502,20 @@
         drawBowlingBall(bp.x, bp.y, 19, elapsed * 0.5);
       } else {
         const bp = project(ball.lx, ball.lz);
-        const r = 19 * bp.scale;
+        const r = Math.max(2, 19 * bp.scale);
         ctx.fillStyle = 'rgba(0,0,0,0.3)';
-        ctx.beginPath(); ctx.ellipse(bp.x, bp.y + r * 0.78, r, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(bp.x, bp.y + r * 0.78, r, Math.max(1, r * 0.32), 0, 0, Math.PI * 2); ctx.fill();
         drawBowlingBall(bp.x, bp.y, r, ball.rot);
       }
 
       // Top HUD
+      Draw.hudPill(ctx, 8, 7, 130, 20);
+      Draw.hudPill(ctx, W - 118, 7, 110, 20);
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#fef08a'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`الجولة: ${Math.min(frameNum, TOTAL_FRAMES)}/${TOTAL_FRAMES} (رمية ${rollInFrame})`, 12, 22);
+      ctx.fillText(`الجولة: ${Math.min(frameNum, TOTAL_FRAMES)}/${TOTAL_FRAMES} (رمية ${rollInFrame})`, 14, 22);
       ctx.textAlign = 'right'; ctx.fillStyle = '#e0f2fe';
-      ctx.fillText(`الهدف: ${score}/${TARGET_SCORE}`, W - 12, 22);
+      ctx.fillText(`الهدف: ${score}/${TARGET_SCORE}`, W - 14, 22);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

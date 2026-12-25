@@ -298,6 +298,7 @@
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, world.water[0]); bg.addColorStop(0.55, world.water[1]); bg.addColorStop(1, world.water[2]);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      Draw.waterShimmer(ctx, 0, 0, W, H, elapsed, 0.12);
 
       // Render visible lanes
       lanes.forEach(ln => {
@@ -314,8 +315,18 @@
           ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(0, cy - LANE_H / 2); ctx.lineTo(W, cy - LANE_H / 2); ctx.stroke();
           if (isFinish) {
+            Draw.ambientGlow(ctx, W / 2, cy, 90, '#fde047', 0.25);
+            [36, 72, W - 72, W - 36].forEach(gx => {
+              Draw.glossySphere(ctx, gx, cy, 5.5, '#e0f2fe', '#38bdf8', '#0284c7', false);
+            });
             ctx.fillStyle = '#78350f'; ctx.font = '900 13px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText('🏁 ضفة الكنز الذهبي 🏁', W / 2, cy);
+          } else {
+            for (let i = 0; i < 6; i++) {
+              const fxX = 28 + i * ((W - 56) / 5);
+              ctx.fillStyle = i % 2 === 0 ? '#86efac' : '#fbcfe8';
+              ctx.beginPath(); ctx.arc(fxX, cy + ((i % 2) * 8 - 4), 3, 0, Math.PI * 2); ctx.fill();
+            }
           }
         } else {
           // Subtle current streaks
@@ -330,23 +341,42 @@
               lg.addColorStop(0, world.log[0]); lg.addColorStop(1, world.log[1]);
               ctx.fillStyle = lg;
               ctx.beginPath(); ctx.roundRect(it.x, cy - 14, it.w, 28, 12); ctx.fill();
-              ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+              ctx.strokeStyle = 'rgba(255,220,175,0.28)'; ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(it.x + 12, cy - 5); ctx.lineTo(it.x + it.w - 12, cy - 5);
+              ctx.moveTo(it.x + 16, cy + 5); ctx.lineTo(it.x + it.w - 14, cy + 5);
+              ctx.stroke();
+              ctx.fillStyle = 'rgba(254,230,138,0.55)';
+              ctx.beginPath(); ctx.ellipse(it.x + 6, cy, 3.5, 9, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1.5;
+              ctx.beginPath(); ctx.roundRect(it.x, cy - 14, it.w, 28, 12); ctx.stroke();
             } else if (it.kind === 'pad') {
               const px = it.x + it.w / 2;
-              const pg = ctx.createRadialGradient(px - 8, cy - 6, 3, px, cy, it.w / 2);
+              const pg = ctx.createRadialGradient(px - 8, cy - 6, 3, px, cy, Math.max(2, it.w / 2));
               pg.addColorStop(0, it.spring ? '#fef08a' : world.pad[0]);
               pg.addColorStop(1, it.spring ? '#16a34a' : world.pad[1]);
               ctx.fillStyle = pg;
-              ctx.beginPath(); ctx.ellipse(px, cy, it.w / 2, 16, 0, 0.25, Math.PI * 2 - 0.25); ctx.lineTo(px, cy); ctx.closePath(); ctx.fill();
+              ctx.beginPath(); ctx.ellipse(px, cy, Math.max(2, it.w / 2), 16, 0, 0.25, Math.PI * 2 - 0.25); ctx.lineTo(px, cy); ctx.closePath(); ctx.fill();
               if (it.spring) {
+                Draw.ambientGlow(ctx, px, cy, 22, '#fde047', 0.3);
                 ctx.fillStyle = '#fef08a'; ctx.font = '900 13px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillText('⬆', px, cy + 1);
+              } else {
+                // Blooming lotus flower accent
+                ctx.fillStyle = '#f9a8d4';
+                ctx.beginPath(); ctx.ellipse(px - it.w * 0.28, cy - 5, 4.5, 2.5, -0.5, 0, Math.PI * 2); ctx.ellipse(px - it.w * 0.24, cy - 8, 2.5, 4.5, 0.2, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(px - it.w * 0.25, cy - 5, 1.8, 0, Math.PI * 2); ctx.fill();
               }
             } else if (it.kind === 'croc') {
-              const cx = it.x + it.w / 2;
               ctx.fillStyle = '#15803d';
               ctx.beginPath(); ctx.roundRect(it.x, cy - 12, it.w, 24, 11); ctx.fill();
-              ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.6; ctx.stroke();
+              // Scaly back ridges
+              ctx.fillStyle = '#14532d';
+              for (let rx = it.x + 14; rx < it.x + it.w - 18; rx += 12) {
+                ctx.beginPath(); ctx.ellipse(rx, cy, 4, 7, 0, 0, Math.PI * 2); ctx.fill();
+              }
+              ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.6;
+              ctx.beginPath(); ctx.roundRect(it.x, cy - 12, it.w, 24, 11); ctx.stroke();
               const headX = ln.dir > 0 ? it.x + it.w - 14 : it.x + 14;
               ctx.fillStyle = '#fef08a';
               ctx.beginPath(); ctx.arc(headX, cy - 4, 3.5, 0, Math.PI * 2); ctx.arc(headX, cy + 4, 3.5, 0, Math.PI * 2); ctx.fill();
@@ -364,10 +394,12 @@
         if (cy < -20 || cy > H + 20) return;
         const bob = Math.sin(elapsed * 5 + c.lane) * 3;
         if (c.shield) {
+          Draw.ambientGlow(ctx, c.x, cy + bob, 19, '#38bdf8', 0.36);
           Draw.glossySphere(ctx, c.x, cy + bob, 11, '#e0f2fe', '#38bdf8', '#0369a1', false);
           ctx.fillStyle = '#fff'; ctx.font = '900 10px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('🛡', c.x, cy + bob + 1);
         } else {
+          Draw.ambientGlow(ctx, c.x, cy + bob, 16, '#fbbf24', 0.32);
           Draw.glossySphere(ctx, c.x, cy + bob, 9.5, '#fef08a', '#f59e0b', '#92400e', false);
           ctx.fillStyle = '#78350f'; ctx.font = '900 10px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('★', c.x, cy + bob + 1);
@@ -380,13 +412,14 @@
       const scale = 1 + (hopArc / 26) * 0.28;
 
       ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath(); ctx.ellipse(frog.x, fy + 10, 14 * (1 - hopArc * 0.012), 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(frog.x, fy + 10, Math.max(2, 14 * (1 - hopArc * 0.012)), 6, 0, 0, Math.PI * 2); ctx.fill();
 
       ctx.save();
       ctx.translate(frog.x, fy - hopArc);
       ctx.rotate(frog.facing);
       ctx.scale(scale, scale);
       if (shield) {
+        Draw.ambientGlow(ctx, 0, 0, 26, '#38bdf8', 0.32);
         ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.stroke();
       }
@@ -394,24 +427,31 @@
       ctx.fillStyle = '#15803d';
       ctx.beginPath(); ctx.ellipse(-11, 6, 5, 8, 0.4, 0, Math.PI * 2); ctx.ellipse(11, 6, 5, 8, -0.4, 0, Math.PI * 2); ctx.fill();
       Draw.glossySphere(ctx, 0, 0, 14, '#86efac', '#22c55e', '#14532d', false);
-      // Golden aviator goggles / eyes
+      // Golden aviator goggles / eyes with natural blink
+      const blink = ((elapsed % 3.6) > 3.46);
       [-6, 6].forEach(ex => {
         ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(ex, -10, 5.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex, -10, 3.8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(ex, -11, 1.8, 0, Math.PI * 2); ctx.fill();
+        if (blink) {
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(ex - 3, -10); ctx.lineTo(ex + 3, -10); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex, -10, 3.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(ex, -11, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
       });
       ctx.restore();
 
       // Top HUD
       const prog = Math.min(1, maxLane / TOTAL_LANES);
-      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.roundRect(12, 8, W - 24, 5, 3); ctx.fill();
-      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.roundRect(12, 8, (W - 24) * prog, 5, 3); ctx.fill();
+      Draw.hudBar(ctx, 12, 8, W - 24, 6, prog, '#22c55e', '#fde047');
+      Draw.hudPill(ctx, 10, 17, 94, 19);
+      Draw.hudPill(ctx, W - 64, 17, 54, 19);
 
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#fef08a'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`⏱ ${Math.ceil(timeLeft)}ث · ★ ${coinsGot}`, 12, 28);
+      ctx.fillText(`⏱ ${Math.ceil(timeLeft)}ث · ★ ${coinsGot}`, 16, 30);
       ctx.textAlign = 'right'; ctx.fillStyle = '#fb7185';
-      ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)), W - 12, 28);
+      ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)), W - 16, 30);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

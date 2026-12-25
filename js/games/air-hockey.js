@@ -337,11 +337,13 @@
     }
 
     function drawMallet(x, y, r, hi, mid, lo) {
-      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
       ctx.beginPath(); ctx.arc(x, y + 4, r, 0, Math.PI * 2); ctx.fill();
       Draw.glossySphere(ctx, x, y, r, hi, mid, lo, false);
       ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x, y, r * 0.56, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, Math.max(1, r * 0.56), 0, Math.PI * 2); ctx.stroke();
+      // 3D raised inner handle knob
+      Draw.glossySphere(ctx, x, y - 1, Math.max(2, r * 0.42), '#ffffff', hi, mid, false);
     }
 
     function draw() {
@@ -350,6 +352,13 @@
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, arena.ice[0]); bg.addColorStop(1, arena.ice[1]);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+      // Diagonal brushed-ice specular streaks
+      ctx.save();
+      ctx.fillStyle = arena.dark ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.16)';
+      ctx.beginPath(); ctx.moveTo(W * 0.1, 0); ctx.lineTo(W * 0.3, 0); ctx.lineTo(0, H * 0.52); ctx.lineTo(0, H * 0.32); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(W * 0.65, 0); ctx.lineTo(W * 0.8, 0); ctx.lineTo(W * 0.18, H); ctx.lineTo(W * 0.02, H); ctx.closePath(); ctx.fill();
+      ctx.restore();
 
       // Rink Markings: Center Line, Center Circle, Goal Creases
       ctx.strokeStyle = arena.line; ctx.lineWidth = 3;
@@ -361,6 +370,7 @@
 
       // Speed Boost Ring in center
       if (boostRing) {
+        Draw.ambientGlow(ctx, boostRing.x, boostRing.y, boostRing.r * 1.9, '#facc15', 0.25);
         ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
         ctx.beginPath(); ctx.arc(boostRing.x, boostRing.y, boostRing.r, elapsed * 2, elapsed * 2 + Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
@@ -377,7 +387,9 @@
       ctx.lineTo(W - PAD, H - PAD - CORNER); ctx.lineTo(W - PAD - CORNER, H - PAD); ctx.lineTo(GOAL_R, H - PAD);
       ctx.stroke();
 
-      // Glowing Goal Slots
+      // Glowing Goal Slots with neon bloom
+      Draw.ambientGlow(ctx, W / 2, PAD, GOAL_W * 0.6, '#f43f5e', 0.3);
+      Draw.ambientGlow(ctx, W / 2, H - PAD, GOAL_W * 0.6, '#38bdf8', 0.3);
       ctx.fillStyle = 'rgba(244, 63, 94, 0.35)'; ctx.fillRect(GOAL_L, 2, GOAL_W, PAD - 1);
       ctx.fillStyle = 'rgba(56, 189, 248, 0.35)'; ctx.fillRect(GOAL_L, H - PAD + 1, GOAL_W, PAD - 1);
 
@@ -390,27 +402,30 @@
       trail.forEach(t => {
         const a = Math.max(0, t.life / 0.22);
         ctx.fillStyle = t.fast ? `rgba(251, 146, 60, ${a * 0.65})` : `rgba(250, 204, 21, ${a * 0.32})`;
-        ctx.beginPath(); ctx.arc(t.x, t.y, puck.r * a * 0.85, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(t.x, t.y, Math.max(0.5, puck.r * a * 0.85), 0, Math.PI * 2); ctx.fill();
       });
 
       // Glowing Golden Puck
       if (resetTimer <= 0) {
+        Draw.ambientGlow(ctx, puck.x, puck.y, puck.r * 2.1, '#fbbf24', 0.4);
         Draw.glossySphere(ctx, puck.x, puck.y, puck.r, '#fef9c3', '#f59e0b', '#78350f', false);
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(puck.x, puck.y, puck.r - 2, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(puck.x, puck.y, Math.max(1, puck.r - 2), 0, Math.PI * 2); ctx.stroke();
       }
 
       // Opponent (Crimson) & Player (Cyan) Mallets
       drawMallet(ai.x, ai.y, ai.r, '#fda4af', '#e11d48', '#881337');
       drawMallet(player.x, player.y, player.r, '#bae6fd', '#0284c7', '#0c4a6e');
 
-      // Scoreboard badges on side
-      ctx.font = '900 22px Cairo, system-ui';
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = arena.dark ? 'rgba(251, 113, 133, 0.78)' : 'rgba(225, 29, 72, 0.78)';
-      ctx.fillText(String(aiGoals), 20, H / 2 - 24);
-      ctx.fillStyle = arena.dark ? 'rgba(56, 189, 248, 0.88)' : 'rgba(2, 132, 199, 0.88)';
-      ctx.fillText(String(myGoals), 20, H / 2 + 26);
+      // Scoreboard badges on side with frosted pills
+      Draw.hudPill(ctx, 12, H / 2 - 40, 30, 32);
+      Draw.hudPill(ctx, 12, H / 2 + 10, 30, 32);
+      ctx.font = '900 20px Cairo, system-ui';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = arena.dark ? 'rgba(251, 113, 133, 0.92)' : 'rgba(251, 113, 133, 0.95)';
+      ctx.fillText(String(aiGoals), 27, H / 2 - 23);
+      ctx.fillStyle = arena.dark ? 'rgba(56, 189, 248, 0.95)' : 'rgba(125, 211, 252, 0.98)';
+      ctx.fillText(String(myGoals), 27, H / 2 + 27);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

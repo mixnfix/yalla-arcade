@@ -292,24 +292,47 @@
       // Head + headband
       Draw.glossySphere(ctx, 0, -39 * s, 9 * s, '#fed7aa', '#fb923c', '#9a3412', false);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(-9 * s, -43 * s, 18 * s, 3 * s);
-      // Tennis Racket swinging!
+      // Tennis Racket swinging with cross-hatched string mesh!
       ctx.save();
       ctx.translate(12 * s, -22 * s);
       ctx.rotate((isMe ? -0.4 : 0.4) - swing * 1.4);
-      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3 * s;
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = Math.max(1, 3 * s);
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(14 * s, -10 * s); ctx.stroke();
-      ctx.strokeStyle = isMe ? '#38bdf8' : '#fda4af'; ctx.lineWidth = 2.5 * s;
-      ctx.beginPath(); ctx.ellipse(20 * s, -16 * s, 8 * s, 11 * s, 0.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.save();
+      ctx.translate(20 * s, -16 * s);
+      ctx.rotate(0.5);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(0.5, 0.8 * s);
+      ctx.beginPath();
+      ctx.moveTo(-4 * s, -8 * s); ctx.lineTo(-4 * s, 8 * s);
+      ctx.moveTo(0, -10 * s); ctx.lineTo(0, 10 * s);
+      ctx.moveTo(4 * s, -8 * s); ctx.lineTo(4 * s, 8 * s);
+      ctx.moveTo(-6 * s, -4 * s); ctx.lineTo(6 * s, -4 * s);
+      ctx.moveTo(-7 * s, 0); ctx.lineTo(7 * s, 0);
+      ctx.moveTo(-6 * s, 4 * s); ctx.lineTo(6 * s, 4 * s);
+      ctx.stroke();
+      ctx.strokeStyle = isMe ? '#38bdf8' : '#fda4af'; ctx.lineWidth = Math.max(1, 2.5 * s);
+      ctx.beginPath(); ctx.ellipse(0, 0, Math.max(1, 8 * s), Math.max(1, 11 * s), 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
       ctx.restore();
       ctx.restore();
     }
 
     function draw() {
       fx.beginShake(ctx);
-      // Stadium sky
+      // Stadium sky with dual floodlight glows & crowd tier dots
       const sky = ctx.createLinearGradient(0, 0, 0, TOP_Y);
       sky.addColorStop(0, court.sky[0]); sky.addColorStop(1, court.sky[1]);
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, TOP_Y);
+      Draw.ambientGlow(ctx, 42, 16, 86, '#fde047', 0.28);
+      Draw.ambientGlow(ctx, W - 42, 16, 86, '#fde047', 0.28);
+      ctx.fillStyle = 'rgba(15,23,42,0.52)';
+      ctx.fillRect(0, Math.max(0, TOP_Y - 34), W, 34);
+      for (let i = 0; i < 34; i++) {
+        const cx = ((i * 37 + 11) % W);
+        const cy = Math.max(6, TOP_Y - 8 - ((i * 19) % 24));
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(253,224,71,0.55)' : (i % 3 === 1 ? 'rgba(56,189,248,0.5)' : 'rgba(244,63,94,0.48)');
+        ctx.beginPath(); ctx.arc(cx, cy, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
 
       // Court outer surround
       ctx.fillStyle = court.outer; ctx.fillRect(0, TOP_Y, W, H - TOP_Y);
@@ -320,6 +343,17 @@
       ctx.moveTo(W / 2 - TOP_HW, TOP_Y); ctx.lineTo(W / 2 + TOP_HW, TOP_Y);
       ctx.lineTo(W / 2 + BOT_HW, BOT_Y); ctx.lineTo(W / 2 - BOT_HW, BOT_Y);
       ctx.closePath(); ctx.fill();
+
+      // Alternating mowed/rolled court surface bands
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      for (let b = 0; b < 5; b++) {
+        const z0 = b * 0.2, z1 = z0 + 0.1;
+        const p0 = project(0, z0), p1 = project(0, z1);
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - p0.hw, p0.groundY); ctx.lineTo(W / 2 + p0.hw, p0.groundY);
+        ctx.lineTo(W / 2 + p1.hw, p1.groundY); ctx.lineTo(W / 2 - p1.hw, p1.groundY);
+        ctx.closePath(); ctx.fill();
+      }
 
       // Inner service box tint
       const sTop = project(0, 0.78), sBot = project(0, 0.22);
@@ -342,7 +376,7 @@
       // Rival behind net
       drawPlayer(rival.x, 0.96, false, rival.swing);
 
-      // Center Net at z = 0.5
+      // Center Net at z = 0.5 with side posts & white center strap
       const net = project(0, 0.5);
       ctx.fillStyle = 'rgba(15,23,42,0.35)';
       ctx.fillRect(W / 2 - net.hw - 8, net.groundY - 22, (net.hw + 8) * 2, 22);
@@ -350,6 +384,11 @@
       for (let x = W / 2 - net.hw; x <= W / 2 + net.hw; x += 14) {
         ctx.beginPath(); ctx.moveTo(x, net.groundY - 22); ctx.lineTo(x, net.groundY); ctx.stroke();
       }
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(W / 2 - net.hw - 11, net.groundY - 25, 5, 28);
+      ctx.fillRect(W / 2 + net.hw + 6, net.groundY - 25, 5, 28);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(W / 2 - 2.5, net.groundY - 22, 5, 22);
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.moveTo(W / 2 - net.hw - 8, net.groundY - 22); ctx.lineTo(W / 2 + net.hw + 8, net.groundY - 22); ctx.stroke();
 
@@ -357,26 +396,23 @@
       trail.forEach(t => {
         const a = Math.max(0, t.life / 0.25);
         ctx.fillStyle = t.smash ? `rgba(249, 115, 22, ${a * 0.72})` : `rgba(254, 240, 138, ${a * 0.42})`;
-        ctx.beginPath(); ctx.arc(t.x, t.y, t.r * a, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(t.x, t.y, Math.max(0.5, t.r * a), 0, Math.PI * 2); ctx.fill();
       });
 
       if (ball) {
         const bp = project(ball.x, ball.z, ball.y);
         const r = Math.max(4.5, 9 * bp.scale);
         ctx.fillStyle = 'rgba(0,0,0,0.34)';
-        ctx.beginPath(); ctx.ellipse(bp.x, bp.groundY, r * 0.95, r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
-        if (ball.smash) { ctx.shadowColor = '#f97316'; ctx.shadowBlur = 14; }
+        ctx.beginPath(); ctx.ellipse(bp.x, bp.groundY, r * 0.95, Math.max(1, r * 0.42), 0, 0, Math.PI * 2); ctx.fill();
+        if (ball.smash) Draw.ambientGlow(ctx, bp.x, bp.y, r * 2.5, '#f97316', 0.55);
         Draw.glossySphere(ctx, bp.x, bp.y, r, '#fef9c3', '#d9f99d', '#65a30d', false);
-        ctx.shadowBlur = 0;
       }
 
       // Player at near baseline
       drawPlayer(player.x, 0.04, true, player.swing);
 
       // Scoreboard HUD
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-      ctx.beginPath(); ctx.roundRect(W / 2 - 78, 12, 156, 34, 12); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5; ctx.stroke();
+      Draw.hudPill(ctx, W / 2 - 78, 12, 156, 34);
       ctx.font = '900 15px Cairo, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#38bdf8'; ctx.fillText(`أنت ${myPts}`, W / 2 - 36, 29);
       ctx.fillStyle = '#94a3b8'; ctx.fillText('-', W / 2, 29);

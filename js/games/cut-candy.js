@@ -256,6 +256,7 @@
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, world.bg[0]); bg.addColorStop(0.55, world.bg[1]); bg.addColorStop(1, world.bg[2]);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      Draw.godRays(ctx, W, H, elapsed, world.beam, 3);
 
       const glow = ctx.createRadialGradient(W / 2, H * 0.25, 10, W / 2, H * 0.25, 220);
       glow.addColorStop(0, world.beam); glow.addColorStop(1, 'rgba(0,0,0,0)');
@@ -266,20 +267,41 @@
       ctx.beginPath(); ctx.roundRect(dragon.x - 46, dragon.y + 22, 92, 16, 6); ctx.fill();
       ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.stroke();
 
-      // Cute Emerald Baby Dragon Mascot!
+      // Cute Emerald Baby Dragon Mascot with wings, belly, rosy cheeks & blinking eyes!
       const candyNear = Phys.dist(candy.x, candy.y, dragon.x, dragon.y) < 115;
       ctx.save(); ctx.translate(dragon.x, dragon.y);
+      const flap = Math.sin(elapsed * 5.5) * 0.22;
+      [-1, 1].forEach(side => {
+        ctx.save(); ctx.translate(side * 22, -4); ctx.rotate(side * (-0.35 + flap));
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(side * 20, -16, side * 24, 4); ctx.quadraticCurveTo(side * 12, 6, 0, 10); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#86efac'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.restore();
+      });
       Draw.glossySphere(ctx, 0, 0, dragon.r, '#86efac', '#22c55e', '#14532d', false);
+      // Cream belly patch
+      ctx.fillStyle = 'rgba(254,249,195,0.68)';
+      ctx.beginPath(); ctx.ellipse(0, 14, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
       // Tiny golden horns
       ctx.fillStyle = '#fde047';
       ctx.beginPath(); ctx.moveTo(-14, -22); ctx.lineTo(-20, -34); ctx.lineTo(-6, -25); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(14, -22); ctx.lineTo(20, -34); ctx.lineTo(6, -25); ctx.closePath(); ctx.fill();
-      // Wide sparkly eyes looking at candy
+      // Rosy cheeks
+      ctx.fillStyle = 'rgba(251,113,133,0.42)';
+      ctx.beginPath(); ctx.ellipse(-16, 3, 4.5, 2.8, 0, 0, Math.PI * 2); ctx.ellipse(16, 3, 4.5, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+      // Wide sparkly eyes looking at candy with periodic blink
       const lookX = Phys.clamp((candy.x - dragon.x) / 60, -2.5, 2.5);
       const lookY = Phys.clamp((candy.y - dragon.y) / 60, -2.5, 2.5);
+      const blinking = !candyNear && (elapsed % 3.7) > 3.56;
       [-10, 10].forEach(ex => {
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, -6, 6.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(ex + lookX, -6 + lookY, 3.2, 0, Math.PI * 2); ctx.fill();
+        if (blinking) {
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(ex, -5, 5.5, Math.PI + 0.35, -0.35); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, -6, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(ex + lookX, -6 + lookY, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex + lookX - 1.2, -7.2 + lookY, 1.2, 0, Math.PI * 2); ctx.fill();
+        }
       });
       // Eager open mouth when candy approaches!
       ctx.fillStyle = '#881337';
@@ -294,14 +316,22 @@
         ctx.beginPath(); ctx.arc(bp.x - 7, bp.y - 4, 4, 0, Math.PI * 2); ctx.arc(bp.x + 8, bp.y - 2, 3.5, 0, Math.PI * 2); ctx.fill();
       });
 
-      // Interactive Air Fan Blowers
+      // Interactive Air Fan Blowers with rotating 3-blade propeller
       fans.forEach(f => {
         ctx.save(); ctx.translate(f.x, f.y);
         const sc = 1 + f.pulse * 0.2;
         ctx.scale(sc, sc);
+        Draw.ambientGlow(ctx, 0, 0, 28, '#38bdf8', 0.28 + f.pulse * 0.35);
         Draw.glossySphere(ctx, 0, 0, 20, '#bae6fd', '#0284c7', '#0c4a6e', false);
-        ctx.fillStyle = '#fff'; ctx.font = '900 16px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(f.dirX >= 0 ? '💨' : '💨', 0, 1);
+        ctx.save();
+        ctx.rotate(elapsed * (3.5 + f.pulse * 12));
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        for (let b = 0; b < 3; b++) {
+          ctx.rotate((Math.PI * 2) / 3);
+          ctx.beginPath(); ctx.ellipse(7, 0, 6.5, 3.2, 0.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
         ctx.strokeStyle = 'rgba(186,230,253,0.6)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(f.dirX * 24, 0); ctx.lineTo(f.dirX * 42, f.dirY * 22); ctx.stroke();
         ctx.restore();
@@ -319,9 +349,8 @@
       stars.forEach(st => {
         if (st.got) return;
         const bob = Math.sin(elapsed * 4 + st.x) * 3;
-        ctx.shadowColor = '#facc15'; ctx.shadowBlur = 12;
+        Draw.ambientGlow(ctx, st.x, st.y + bob, 24, '#facc15', 0.38);
         Draw.glossySphere(ctx, st.x, st.y + bob, 13, '#fef9c3', '#f59e0b', '#92400e', false);
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#78350f'; ctx.font = '900 13px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('★', st.x, st.y + bob + 1);
       });
@@ -337,8 +366,12 @@
         ctx.setLineDash([]);
       });
 
-      // Swirled Golden & Red Lollipop Candy
+      // Swirled Golden & Red Lollipop Candy with wrapper bow ears
+      Draw.ambientGlow(ctx, candy.x, candy.y, candy.r * 2.1, '#f43f5e', 0.28);
       ctx.save(); ctx.translate(candy.x, candy.y); ctx.rotate(candy.rot);
+      ctx.fillStyle = 'rgba(254,240,138,0.85)';
+      ctx.beginPath(); ctx.moveTo(-candy.r + 2, 0); ctx.lineTo(-candy.r - 9, -7); ctx.lineTo(-candy.r - 9, 7); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(candy.r - 2, 0); ctx.lineTo(candy.r + 9, -7); ctx.lineTo(candy.r + 9, 7); ctx.closePath(); ctx.fill();
       Draw.glossySphere(ctx, 0, 0, candy.r, '#fef08a', '#e11d48', '#881337', false);
       ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.arc(0, 0, candy.r * 0.55, 0, Math.PI * 1.6); ctx.stroke();
@@ -346,6 +379,7 @@
 
       // Active Float Bubble around Candy
       if (candy.inBubble) {
+        Draw.ambientGlow(ctx, candy.x, candy.y, candy.r + 18, '#38bdf8', 0.24);
         ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2.5;
         ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
         ctx.beginPath(); ctx.arc(candy.x, candy.y, candy.r + 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -361,11 +395,13 @@
       }
 
       // HUD
+      Draw.hudPill(ctx, 8, 8, 92, 20);
+      Draw.hudPill(ctx, W - 122, 8, 114, 20);
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#fde047'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`النجوم: ${'★'.repeat(starsGot)}${'☆'.repeat(3 - starsGot)}`, 12, 22);
+      ctx.fillText(`النجوم: ${'★'.repeat(starsGot)}${'☆'.repeat(3 - starsGot)}`, 14, 22);
       ctx.textAlign = 'right'; ctx.fillStyle = '#e0f2fe';
-      ctx.fillText('اسحب لقطع الحبل ✂️', W - 12, 22);
+      ctx.fillText('اسحب لقطع الحبل ✂️', W - 14, 22);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

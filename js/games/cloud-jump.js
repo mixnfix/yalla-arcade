@@ -272,6 +272,7 @@
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, world.sky[0]); bg.addColorStop(0.55, world.sky[1]); bg.addColorStop(1, world.sky[2]);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      Draw.godRays(ctx, W, H, elapsed, 'rgba(255,255,255,0.06)', 3);
 
       if (world.stars) {
         bgStars.forEach(s => {
@@ -283,6 +284,7 @@
       // Finish Altitude Line
       const finY = -TARGET_HEIGHT - camY;
       if (finY > -40 && finY < H + 40) {
+        Draw.ambientGlow(ctx, W / 2, finY, 90, '#fde047', 0.25);
         ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
         ctx.beginPath(); ctx.moveTo(0, finY); ctx.lineTo(W, finY); ctx.stroke();
         ctx.setLineDash([]);
@@ -290,7 +292,7 @@
         ctx.fillText('🏁 قمة السحاب الذهبية 🏁', W / 2, finY - 8);
       }
 
-      // Cloud Platforms
+      // Cloud Platforms (fluffy multi-puff silhouettes)
       platforms.forEach(p => {
         if (p.broken) return;
         const sy = p.y - camY;
@@ -302,12 +304,22 @@
           ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
         } else {
           const cols = p.kind === 'moving' ? world.movePlat : world.plat;
+          // Fluffy overlapping cloud puffs along the top
+          ctx.fillStyle = cols[0];
+          ctx.beginPath();
+          ctx.arc(p.x + p.w * 0.22, sy + 2, 9, 0, Math.PI * 2);
+          ctx.arc(p.x + p.w * 0.5, sy - 2, 11.5, 0, Math.PI * 2);
+          ctx.arc(p.x + p.w * 0.78, sy + 2, 9, 0, Math.PI * 2);
+          ctx.fill();
           const g = ctx.createLinearGradient(p.x, sy, p.x, sy + 14);
           g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
           ctx.fillStyle = g;
           ctx.beginPath(); ctx.roundRect(p.x, sy, p.w, 14, 7); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(p.x + 8, sy + 2); ctx.lineTo(p.x + p.w - 8, sy + 2); ctx.stroke();
         }
         if (p.spring) {
+          Draw.ambientGlow(ctx, p.x + p.w / 2, sy - 4, 16, '#f59e0b', 0.35);
           ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.roundRect(p.x + p.w / 2 - 11, sy - 7, 22, 7, 3); ctx.fill();
           ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5; ctx.stroke();
         }
@@ -322,53 +334,61 @@
         if (c.got) return;
         const sy = c.y - camY;
         if (sy < -20 || sy > H + 20) return;
+        Draw.ambientGlow(ctx, c.x, sy, 18, '#fde047', 0.32);
         Draw.glossySphere(ctx, c.x, sy, 9, '#fef08a', '#f59e0b', '#92400e', false);
         ctx.fillStyle = '#78350f'; ctx.font = '900 10px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('★', c.x, sy + 1);
       });
 
-      // Grumpy Storm Clouds
+      // Grumpy Storm Clouds with crackling aura & eyebrows
       storms.forEach(st => {
         if (!st.alive) return;
         const sy = st.y - camY;
         if (sy < -30 || sy > H + 30) return;
+        Draw.ambientGlow(ctx, st.x, sy, 28, '#fde047', 0.16 + Math.abs(Math.sin(elapsed * 8)) * 0.18);
         ctx.fillStyle = '#334155';
         ctx.beginPath(); ctx.arc(st.x, sy, 15, 0, Math.PI * 2); ctx.arc(st.x - 12, sy + 4, 11, 0, Math.PI * 2); ctx.arc(st.x + 12, sy + 4, 11, 0, Math.PI * 2); ctx.fill();
+        // Grumpy angled eyebrows
+        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(st.x - 9, sy - 7); ctx.lineTo(st.x - 2, sy - 4); ctx.moveTo(st.x + 9, sy - 7); ctx.lineTo(st.x + 2, sy - 4); ctx.stroke();
         ctx.fillStyle = '#fde047'; ctx.font = '900 13px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('⚡', st.x, sy + 2);
+        ctx.fillText('⚡', st.x, sy + 4);
       });
 
-      // Cute Sky-Jumper Hero
+      // Cute Sky-Jumper Hero with waving scarf & blinking eyes
       const hy = hero.y - camY;
       ctx.save();
       ctx.translate(hero.x, hy);
       ctx.scale(1 + hero.squash * 0.22, 1 - hero.squash * 0.18);
       if (hero.jetT > 0) {
+        Draw.ambientGlow(ctx, 0, 20, 28, '#f97316', 0.5);
         ctx.fillStyle = '#f97316';
         ctx.beginPath(); ctx.moveTo(-8, 12); ctx.lineTo(8, 12); ctx.lineTo(0, 32 + Math.random() * 10); ctx.closePath(); ctx.fill();
       }
+      // Animated waving red scarf
+      const wave = Math.sin(elapsed * 12) * 5;
+      ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-6, 6); ctx.quadraticCurveTo(-18, 8 + wave, -24, 14 - wave * 0.5); ctx.stroke();
       Draw.glossySphere(ctx, 0, 0, hero.r, '#7dd3fc', '#0284c7', '#0c4a6e', false);
       // Red/Gold Aviator Cap
       ctx.fillStyle = '#e11d48';
       ctx.beginPath(); ctx.arc(0, -3, hero.r, Math.PI, 0); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.stroke();
-      // Eyes
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(-4.5, -1, 3.2, 0, Math.PI * 2); ctx.arc(4.5, -1, 3.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(-4.5, -1, 1.5, 0, Math.PI * 2); ctx.arc(4.5, -1, 1.5, 0, Math.PI * 2); ctx.fill();
+      // Expressive blinking eyes
+      Draw.cuteEyes(ctx, 0, -1, 4.5, 2.2, Phys.clamp(hero.vx / 220, -1.2, 1.2), 0, elapsed, true);
       ctx.restore();
 
       // Top HUD
       const prog = Math.min(1, bestAlt / TARGET_HEIGHT);
-      ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.roundRect(12, 8, W - 24, 5, 3); ctx.fill();
-      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.roundRect(12, 8, (W - 24) * prog, 5, 3); ctx.fill();
+      Draw.hudBar(ctx, 12, 8, W - 24, 6, prog, '#0ea5e9', '#fde047');
+      Draw.hudPill(ctx, 10, 17, 118, 19);
+      Draw.hudPill(ctx, W - 52, 17, 42, 19);
 
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#fef08a'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`الارتفاع: ${bestAlt}/${TARGET_HEIGHT}م`, 12, 28);
+      ctx.fillText(`الارتفاع: ${bestAlt}/${TARGET_HEIGHT}م`, 16, 30);
       ctx.textAlign = 'right';
-      ctx.fillText(`★ ${starsGot}`, W - 12, 28);
+      ctx.fillText(`★ ${starsGot}`, W - 16, 30);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

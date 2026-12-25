@@ -313,26 +313,30 @@
       ctx.save();
       ctx.translate(x, y);
       if (it.type === 'chest') {
+        Draw.ambientGlow(ctx, 0, 0, 32, '#fbbf24', 0.34);
         ctx.fillStyle = '#92400e';
         ctx.beginPath(); ctx.roundRect(-20, -14, 40, 28, 5); ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-19, -8, 38, 2); ctx.fillRect(-19, 6, 38, 2);
         ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.stroke();
         ctx.fillStyle = '#f59e0b'; ctx.fillRect(-20, -2, 40, 4);
         ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.roundRect(-5, -5, 10, 10, 2); ctx.fill();
+        ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.arc(0, -1, 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(-1, 0, 2, 3.2);
       } else if (it.type === 'diamond') {
-        ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 10;
+        Draw.ambientGlow(ctx, 0, 0, 24, '#38bdf8', 0.42);
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(11, -2); ctx.lineTo(0, 12); ctx.lineTo(-11, -2); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#e0f2fe';
         ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(5, -2); ctx.lineTo(0, 4); ctx.lineTo(-5, -2); ctx.closePath(); ctx.fill();
-        ctx.shadowBlur = 0;
       } else if (it.type === 'emerald') {
-        ctx.shadowColor = '#10b981'; ctx.shadowBlur = 9;
+        Draw.ambientGlow(ctx, 0, 0, 24, '#10b981', 0.4);
         ctx.fillStyle = '#10b981';
         ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(10, -4); ctx.lineTo(8, 10); ctx.lineTo(-8, 10); ctx.lineTo(-10, -4); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#a7f3d0';
         ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(4, -2); ctx.lineTo(0, 5); ctx.lineTo(-4, -2); ctx.closePath(); ctx.fill();
-        ctx.shadowBlur = 0;
       } else if (it.type === 'goldL' || it.type === 'goldS') {
+        if (it.type === 'goldL') Draw.ambientGlow(ctx, 0, 0, it.r * 1.9, '#fbbf24', 0.34);
         Draw.glossySphere(ctx, 0, 0, it.r, '#fef08a', '#f59e0b', '#92400e', false);
         ctx.fillStyle = '#78350f'; ctx.font = `900 ${it.r > 14 ? 12 : 9}px Tajawal, system-ui`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -347,6 +351,7 @@
         ctx.lineTo(it.r * 0.5, it.r * 0.85); ctx.lineTo(-it.r * 0.65, it.r * 0.75);
         ctx.closePath(); ctx.fill();
       } else if (it.type === 'tnt') {
+        Draw.ambientGlow(ctx, 0, -14, 14, '#f97316', 0.32);
         ctx.fillStyle = '#dc2626';
         ctx.beginPath(); ctx.roundRect(-13, -15, 26, 30, 5); ctx.fill();
         ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1.6; ctx.stroke();
@@ -355,8 +360,14 @@
       } else if (it.type === 'fish') {
         const flip = it.vx < 0 ? -1 : 1;
         ctx.scale(flip, 1);
+        // Dorsal fin
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(1, -15); ctx.lineTo(5, -7); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#f59e0b';
         ctx.beginPath(); ctx.ellipse(0, 0, 14, 9, 0, 0, Math.PI * 2); ctx.fill();
+        // Clownfish stripes
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-3, -7); ctx.lineTo(-3, 7); ctx.moveTo(2, -7.5); ctx.lineTo(2, 7.5); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-21, -8); ctx.lineTo(-21, 8); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(7, -2, 3, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(8, -2, 1.5, 0, Math.PI * 2); ctx.fill();
@@ -378,15 +389,39 @@
       watG.addColorStop(1, world.water[2]);
       ctx.fillStyle = watG; ctx.fillRect(0, SURFACE_Y, W, H - SURFACE_Y);
 
-      // Sunbeams in sea / temple
+      // Sunbeams in sea / temple or glowing crystal stalactites in cave
       if (world.mode !== 'cave') {
+        Draw.godRays(ctx, W, H, elapsed, 'rgba(224,242,254,0.06)', 3);
+        Draw.waterShimmer(ctx, 0, SURFACE_Y + 6, W, H - SURFACE_Y - 20, elapsed, 0.12);
         for (let i = 0; i < 4; i++) {
-          ctx.fillStyle = 'rgba(255,255,255,0.06)';
+          ctx.fillStyle = 'rgba(255,255,255,0.05)';
           ctx.beginPath();
           const bx = 42 + i * 95 + Math.sin(elapsed * 0.8 + i) * 10;
           ctx.moveTo(bx, SURFACE_Y); ctx.lineTo(bx + 32, SURFACE_Y); ctx.lineTo(bx + 76, H); ctx.lineTo(bx + 20, H); ctx.closePath();
           ctx.fill();
         }
+      } else {
+        for (let i = 0; i < 7; i++) {
+          const sx = 24 + i * (W / 6.5);
+          const sh = 18 + (i % 3) * 12;
+          ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#818cf8';
+          ctx.globalAlpha = 0.25;
+          ctx.beginPath(); ctx.moveTo(sx - 8, SURFACE_Y); ctx.lineTo(sx, SURFACE_Y + sh); ctx.lineTo(sx + 8, SURFACE_Y); ctx.closePath(); ctx.fill();
+          ctx.globalAlpha = 1;
+          Draw.ambientGlow(ctx, sx, SURFACE_Y + sh * 0.6, 18, i % 2 === 0 ? '#38bdf8' : '#fbbf24', 0.18);
+        }
+      }
+
+      // Swaying seabed seaweed fronds & coral silhouettes
+      for (let i = 0; i < 6; i++) {
+        const sx = 22 + i * ((W - 44) / 5);
+        const sway = Math.sin(elapsed * 2.2 + i) * 8;
+        ctx.strokeStyle = world.mode === 'cave' ? 'rgba(251,191,36,0.22)' : 'rgba(16,185,129,0.34)';
+        ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sx, H - 8);
+        ctx.quadraticCurveTo(sx + sway, H - 30, sx - sway * 0.6, H - 48 - (i % 2) * 14);
+        ctx.stroke();
       }
 
       // Sandy seabed floor
@@ -405,11 +440,13 @@
       const bob = Math.sin(elapsed * 2.5) * 2.2;
       ctx.save();
       ctx.translate(ORIGIN_X, SURFACE_Y - 12 + bob);
+      Draw.ambientGlow(ctx, 26, -12, 22, '#fde047', 0.42);
       ctx.fillStyle = world.boat;
       ctx.beginPath(); ctx.moveTo(-42, 0); ctx.lineTo(42, 0); ctx.lineTo(30, 16); ctx.lineTo(-30, 16); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.roundRect(-16, -16, 32, 16, 4); ctx.fill();
       ctx.fillStyle = '#38bdf8'; ctx.fillRect(-9, -12, 18, 8);
+      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(26, -10, 3.2, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
       // Water surface shimmer line
@@ -450,14 +487,15 @@
 
       // HUD bar at top
       const prog = Math.min(1, score / TARGET_GOLD);
-      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.roundRect(12, 8, W - 24, 6, 3); ctx.fill();
-      ctx.fillStyle = prog >= 1 ? '#4ade80' : '#fbbf24'; ctx.beginPath(); ctx.roundRect(12, 8, (W - 24) * prog, 6, 3); ctx.fill();
+      Draw.hudBar(ctx, 12, 8, W - 24, 7, prog, prog >= 1 ? '#22c55e' : '#f59e0b', prog >= 1 ? '#86efac' : '#fde047');
+      Draw.hudPill(ctx, 10, 17, 104, 20);
+      Draw.hudPill(ctx, W - 64, 17, 54, 20);
 
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#fef08a'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`💰 ${score} / ${TARGET_GOLD}`, 12, 30);
+      ctx.fillText(`💰 ${score} / ${TARGET_GOLD}`, 16, 31);
       ctx.textAlign = 'right'; ctx.fillStyle = timeLeft <= 10 ? '#fb7185' : '#ffffff';
-      ctx.fillText(`⏱ ${Math.ceil(timeLeft)}ث`, W - 12, 30);
+      ctx.fillText(`⏱ ${Math.ceil(timeLeft)}ث`, W - 16, 31);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

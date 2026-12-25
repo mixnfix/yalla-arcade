@@ -585,17 +585,20 @@
       const unlocked = lvl <= prog.unlocked;
       const st = prog.stars[lvl] || 0;
       const isCurrent = lvl === prog.unlocked;
+      const isBoss = lvl % 5 === 0;
+      const tileCls = isCurrent
+        ? 'bg-[var(--primary)]/20 border-[var(--primary)] text-[var(--foreground)] ring-2 ring-sky-400/40 shadow-md'
+        : st === 3
+          ? 'bg-amber-500/10 border-amber-400/45 text-[var(--foreground)] shadow-sm'
+          : unlocked
+            ? 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]'
+            : 'bg-[var(--background)] border-[var(--border)]/40 opacity-50';
       return `
         <button type="button" data-lvl="${lvl}" ${unlocked ? '' : 'disabled'}
-          class="btn-tactile rounded-2xl py-2.5 px-1 border flex flex-col items-center justify-center gap-1 ${
-            isCurrent
-              ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--foreground)]'
-              : unlocked
-                ? 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]'
-                : 'bg-[var(--background)] border-[var(--border)]/40 opacity-50'
-          }">
-          <span class="text-base font-black tabular-nums">${unlocked ? lvl : '🔒'}</span>
-          <span class="text-xs">${[1, 2, 3].map(n => `<span style="color:${n <= st ? '#f59e0b' : 'var(--border)'}">★</span>`).join('')}</span>
+          class="btn-tactile relative rounded-2xl py-2.5 px-1 border flex flex-col items-center justify-center gap-1 ${tileCls}">
+          ${isBoss && unlocked ? '<span class="absolute top-1 right-1 text-[9px] leading-none" aria-hidden="true">👑</span>' : ''}
+          <span class="text-base font-black tabular-nums leading-none">${unlocked ? lvl : '🔒'}</span>
+          <span class="text-xs leading-none">${[1, 2, 3].map(n => `<span style="color:${n <= st ? '#f59e0b' : 'var(--border)'};${n <= st ? 'text-shadow:0 0 8px rgba(245,158,11,0.55);' : ''}">★</span>`).join('')}</span>
         </button>`;
     }).join('');
 

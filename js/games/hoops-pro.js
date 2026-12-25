@@ -212,14 +212,12 @@
 
     function drawBasketball(x, y, r, rot, onFire) {
       if (onFire) {
-        ctx.shadowColor = '#f97316';
-        ctx.shadowBlur = 18;
+        Draw.ambientGlow(ctx, x, y, r * 2.1, '#f97316', 0.52);
       }
       Draw.glossySphere(ctx, x, y, r, '#fdba74', '#ea580c', '#7c2d12', false);
-      ctx.shadowBlur = 0;
       ctx.save();
       ctx.translate(x, y); ctx.rotate(rot);
-      ctx.beginPath(); ctx.arc(0, 0, r - 0.5, 0, Math.PI * 2); ctx.clip();
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(1, r - 0.5), 0, Math.PI * 2); ctx.clip();
       ctx.strokeStyle = 'rgba(28, 12, 5, 0.72)'; ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(-r, 0); ctx.lineTo(r, 0);
@@ -249,8 +247,9 @@
         });
       }
 
-      // Stadium floodlight beams
+      // Stadium floodlight beams & ambientGlow banks
       [W * 0.12, W * 0.88].forEach(lx => {
+        Draw.ambientGlow(ctx, lx, 14, 92, arena.beam, 0.45);
         const beam = ctx.createRadialGradient(lx, 12, 4, lx, 12, 175);
         beam.addColorStop(0, arena.beam);
         beam.addColorStop(1, 'rgba(255,255,255,0)');
@@ -279,24 +278,30 @@
         });
       });
 
-      // Court floor
+      // Court floor with painted key / 3-point ellipse arc
       ctx.fillStyle = arena.floor; ctx.fillRect(0, baseH, W, H - baseH);
       ctx.strokeStyle = arena.floorLine; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(0, baseH + 1); ctx.lineTo(W, baseH + 1); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(W / 2, baseH + 2, W * 0.36, 36, 0, 0, Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(W / 2, baseH + 2, W * 0.14, 18, 0, 0, Math.PI);
+      ctx.stroke();
     }
 
     function drawBonusRing() {
       if (!bonusRing || !bonusRing.active) return;
+      Draw.ambientGlow(ctx, bonusRing.x, bonusRing.y, bonusRing.r * 2.0, '#facc15', 0.34);
       ctx.save();
       ctx.translate(bonusRing.x, bonusRing.y);
       const pulse = 1 + Math.sin(elapsed * 5) * 0.08;
       ctx.scale(pulse, pulse);
-      ctx.shadowColor = '#facc15'; ctx.shadowBlur = 14;
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.arc(0, 0, bonusRing.r, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.arc(0, 0, bonusRing.r - 4, elapsed * 2, elapsed * 2 + Math.PI * 1.3); ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(1, bonusRing.r - 4), elapsed * 2, elapsed * 2 + Math.PI * 1.3); ctx.stroke();
       ctx.fillStyle = '#fef08a';
       ctx.font = '900 13px Tajawal, system-ui';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -312,9 +317,18 @@
       bg.addColorStop(1, 'rgba(255,255,255,0.24)');
       ctx.fillStyle = bg;
       ctx.beginPath(); ctx.roundRect(hx - 48, hy - 58, 96, 56, 6); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2.5; ctx.stroke();
+      // Diagonal glass reflection streak on backboard
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.beginPath();
+      ctx.moveTo(hx - 40, hy - 4); ctx.lineTo(hx - 10, hy - 56); ctx.lineTo(hx + 6, hy - 56); ctx.lineTo(hx - 24, hy - 4);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(hx - 48, hy - 58, 96, 56, 6); ctx.stroke();
       ctx.strokeStyle = arena.rim; ctx.lineWidth = 2.5;
       ctx.strokeRect(hx - 20, hy - 34, 40, 28);
+      // Metallic rim bracket
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.roundRect(hx - 8, hy - 6, 16, 8, 2); ctx.fill();
 
       const netH = 38;
       const sway = Math.sin(elapsed * 20) * hoop.netWave * 10;
@@ -360,7 +374,7 @@
       trail.forEach(t => {
         const a = Math.max(0, t.life / 0.35);
         ctx.fillStyle = t.fire ? `rgba(249, 115, 22, ${a * 0.72})` : `rgba(254, 240, 138, ${a * 0.35})`;
-        ctx.beginPath(); ctx.arc(t.x, t.y, (t.fire ? 14 : 9) * a, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(t.x, t.y, Math.max(0.5, (t.fire ? 14 : 9) * a), 0, Math.PI * 2); ctx.fill();
       });
 
       if (!ball) {
@@ -369,11 +383,13 @@
         drawBasketball(ball.x, ball.y, ball.r, ball.rot, streak >= 2 || ball.ringBonus);
       }
 
+      Draw.hudPill(ctx, 8, 9, 86, 20);
+      Draw.hudPill(ctx, W - (WIND ? 124 : 78), 9, WIND ? 116 : 70, 20);
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'left';
-      ctx.fillText(`السلات: ${baskets}/${GOAL_BASKETS}`, 12, 24);
+      ctx.fillText(`السلات: ${baskets}/${GOAL_BASKETS}`, 14, 24);
       ctx.textAlign = 'right';
-      ctx.fillText(`الرميات: ${shotsLeft}${WIND ? ` · رياح ${WIND > 0 ? '→' : '←'}` : ''}`, W - 12, 24);
+      ctx.fillText(`الرميات: ${shotsLeft}${WIND ? ` · رياح ${WIND > 0 ? '→' : '←'}` : ''}`, W - 14, 24);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

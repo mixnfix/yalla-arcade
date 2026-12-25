@@ -92,9 +92,16 @@
 
       const plankH = 54;
       for (let y = 0; y < H; y += plankH) {
-        ctx.fillStyle = (Math.floor(y / plankH) % 2 === 0) ? 'rgba(255,200,150,0.03)' : 'rgba(0,0,0,0.08)';
+        const even = Math.floor(y / plankH) % 2 === 0;
+        ctx.fillStyle = even ? 'rgba(255,200,150,0.035)' : 'rgba(0,0,0,0.08)';
         ctx.fillRect(0, y, W, plankH - 2);
-        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.strokeStyle = even ? 'rgba(255,220,175,0.06)' : 'rgba(255,200,150,0.035)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, y + plankH * 0.32); ctx.lineTo(W, y + plankH * 0.32);
+        ctx.moveTo(0, y + plankH * 0.68); ctx.lineTo(W, y + plankH * 0.68);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
         ctx.fillRect(0, y + plankH - 2, W, 2);
       }
 
@@ -103,10 +110,16 @@
       spot.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
       ctx.fillStyle = spot; ctx.fillRect(0, 0, W, H);
 
+      Draw.godRays(ctx, W, H, elapsed, world.spot, 3);
+      Draw.ambientGlow(ctx, 28, 18, 65, '#fbbf24', 0.18);
+      Draw.ambientGlow(ctx, W - 28, 18, 65, '#fbbf24', 0.18);
+
       petals.forEach(p => {
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
         ctx.fillStyle = world.petal;
         ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath(); ctx.arc(-p.s * 0.25, -p.s * 0.1, Math.max(0.7, p.s * 0.22), 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       });
 
@@ -123,14 +136,17 @@
       ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
 
       if (f.isBomb) {
+        Draw.ambientGlow(ctx, 14, -f.r - 6, 18, '#f97316', 0.55);
         Draw.glossySphere(ctx, 0, 0, f.r, '#64748b', '#1e293b', '#020617', false);
+        ctx.strokeStyle = 'rgba(226,232,240,0.28)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, Math.max(1, f.r - 2.5), -2.4, -0.5); ctx.stroke();
         ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.moveTo(-5, -5); ctx.lineTo(5, 5); ctx.moveTo(5, -5); ctx.lineTo(-5, 5); ctx.stroke();
         ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(0, -f.r); ctx.quadraticCurveTo(8, -f.r - 11, 14, -f.r - 6); ctx.stroke();
         const sp = 3.5 + Math.sin(elapsed * 40) * 2;
-        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(14, -f.r - 6, sp + 2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(14, -f.r - 6, sp, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(14, -f.r - 6, Math.max(1, sp + 2), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(14, -f.r - 6, Math.max(0.8, sp), 0, Math.PI * 2); ctx.fill();
         ctx.restore(); return;
       }
 
@@ -143,23 +159,20 @@
 
       const sp = f.spec;
       if (f.isFreeze) {
-        ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 16;
+        Draw.ambientGlow(ctx, 0, 0, f.r * 1.9, '#38bdf8', 0.42);
         Draw.glossySphere(ctx, 0, 0, f.r, '#e0f2fe', '#38bdf8', '#0369a1', false);
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center';
         ctx.fillText('❄', 0, 6);
       } else if (f.isGolden) {
-        ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 16;
+        Draw.ambientGlow(ctx, 0, 0, f.r * 1.9, '#fbbf24', 0.44);
         Draw.glossySphere(ctx, 0, 0, f.r, '#fef9c3', '#f59e0b', '#92400e', false);
-        ctx.shadowBlur = 0;
       } else if (halfSide === 0) {
-        if (f.isBoss) { ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 18; }
+        if (f.isBoss) Draw.ambientGlow(ctx, 0, 0, f.r * 1.65, '#4ade80', 0.4);
         Draw.glossySphere(ctx, 0, 0, f.r, sp.stripe, sp.rind, '#052e16', false);
-        ctx.shadowBlur = 0;
         if (sp.name === 'watermelon') {
           ctx.strokeStyle = 'rgba(5,46,22,0.55)'; ctx.lineWidth = f.isBoss ? 5 : 3.5;
           for (let a = -0.6; a <= 0.6; a += 0.4) {
-            ctx.beginPath(); ctx.ellipse(0, 0, f.r * Math.abs(a) + 4, f.r - 1, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(0, 0, f.r * Math.abs(a) + 4, Math.max(1, f.r - 1), 0, 0, Math.PI * 2); ctx.stroke();
           }
         }
         if (f.isBoss) {
@@ -187,6 +200,9 @@
             ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * f.r * 0.78, Math.sin(a) * f.r * 0.78); ctx.stroke();
           }
         }
+        // Juicy specular highlight arc on cut cross-section
+        ctx.strokeStyle = 'rgba(255,255,255,0.48)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, 0, f.r * 0.68, -2.5, -1.2); ctx.stroke();
       }
       ctx.restore();
     }
@@ -362,27 +378,36 @@
       fruits.forEach(f => drawFruitSprite(f, 0));
 
       if (blade.length > 1) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         for (let i = 1; i < blade.length; i++) {
           const p0 = blade[i - 1], p1 = blade[i], frac = i / blade.length;
-          ctx.strokeStyle = freezeTimer > 0 ? `rgba(186,230,253,${frac * 0.85})` : `rgba(125,211,252,${frac * 0.7})`;
-          ctx.lineWidth = frac * 11; ctx.lineCap = 'round';
+          ctx.strokeStyle = freezeTimer > 0 ? `rgba(186,230,253,${frac * 0.85})` : `rgba(125,211,252,${frac * 0.78})`;
+          ctx.lineWidth = frac * 13; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
           ctx.strokeStyle = `rgba(255,255,255,${frac})`; ctx.lineWidth = frac * 4.5;
           ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
         }
+        const tip = blade[blade.length - 1];
+        Draw.ambientGlow(ctx, tip.x, tip.y, 18, freezeTimer > 0 ? '#bae6fd' : '#38bdf8', 0.65);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(tip.x, tip.y - 9); ctx.lineTo(tip.x + 2, tip.y - 2); ctx.lineTo(tip.x + 9, tip.y);
+        ctx.lineTo(tip.x + 2, tip.y + 2); ctx.lineTo(tip.x, tip.y + 9); ctx.lineTo(tip.x - 2, tip.y + 2);
+        ctx.lineTo(tip.x - 9, tip.y); ctx.lineTo(tip.x - 2, tip.y - 2); ctx.closePath(); ctx.fill();
+        ctx.restore();
       }
 
       const prog = Math.min(1, slicedCount / GOAL_FRUITS);
-      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.roundRect(12, 10, W - 24, 6, 3); ctx.fill();
-      const pg = ctx.createLinearGradient(12, 0, W - 12, 0);
-      pg.addColorStop(0, '#f97316'); pg.addColorStop(1, '#fbbf24');
-      ctx.fillStyle = pg; ctx.beginPath(); ctx.roundRect(12, 10, (W - 24) * prog, 6, 3); ctx.fill();
+      Draw.hudBar(ctx, 12, 10, W - 24, 7, prog, '#f97316', '#fde047');
+      Draw.hudPill(ctx, 10, 20, 112, 20);
+      Draw.hudPill(ctx, W - 66, 20, 56, 20);
 
       ctx.font = '800 13px Tajawal, system-ui';
       ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'left';
-      ctx.fillText(`الفواكه: ${slicedCount}/${GOAL_FRUITS}`, 14, 34);
+      ctx.fillText(`الفواكه: ${slicedCount}/${GOAL_FRUITS}`, 16, 35);
       ctx.textAlign = 'right'; ctx.fillStyle = '#fb7185';
-      ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)), W - 14, 34);
+      ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)), W - 16, 35);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

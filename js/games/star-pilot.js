@@ -339,15 +339,25 @@
       neb.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
 
+      Draw.ambientGlow(ctx, W * 0.22, H * 0.68, 130, galaxy.bar, 0.14);
+
       const px = W * 0.78, py = H * 0.24;
+      Draw.ambientGlow(ctx, px, py, 58, galaxy.planet[1], 0.3);
       ctx.save();
       ctx.strokeStyle = galaxy.ring; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.ellipse(px, py, 44, 11, -0.25, 0, Math.PI * 2); ctx.stroke();
       Draw.glossySphere(ctx, px, py, 22, galaxy.planet[0], galaxy.planet[1], galaxy.planet[2], false);
+      // Tiny crescent moon orbiting planet
+      const mx = px - 36, my = py - 24;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = galaxy.bg[0];
+      ctx.beginPath(); ctx.arc(mx + 2.2, my - 1.2, 4.8, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
       stars.forEach(s => {
-        ctx.fillStyle = s.layer === 0 ? 'rgba(224,242,254,0.9)' : 'rgba(186,230,253,0.45)';
+        const tw = s.layer === 0 ? (0.65 + Math.sin(elapsed * 5 + s.x) * 0.35) : 0.45;
+        ctx.fillStyle = s.layer === 0 ? `rgba(224,242,254,${tw.toFixed(2)})` : 'rgba(186,230,253,0.45)';
         ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, Math.PI * 2); ctx.fill();
       });
     }
@@ -375,6 +385,8 @@
         ctx.setLineDash([]);
       }
 
+      Draw.ambientGlow(ctx, 0, 16, 18, '#38bdf8', 0.65);
+
       const wg = ctx.createLinearGradient(-20, 0, 20, 0);
       wg.addColorStop(0, '#0284c7'); wg.addColorStop(0.5, '#e0f2fe'); wg.addColorStop(1, '#0284c7');
       ctx.fillStyle = wg;
@@ -382,11 +394,16 @@
       ctx.moveTo(0, -22); ctx.lineTo(20, 12); ctx.lineTo(7, 8); ctx.lineTo(0, 14); ctx.lineTo(-7, 8); ctx.lineTo(-20, 12);
       ctx.closePath(); ctx.fill();
 
+      // Wingtip nav lights
+      ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(-19, 11, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(19, 11, 2.2, 0, Math.PI * 2); ctx.fill();
+
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath(); ctx.ellipse(0, -2, 6.5, 16, 0, 0, Math.PI * 2); ctx.fill();
       Draw.glossySphere(ctx, 0, -5, 4.8, '#bae6fd', '#0ea5e9', '#0369a1', false);
 
       if (shield > 0) {
+        Draw.ambientGlow(ctx, 0, 0, ship.r + 18, '#38bdf8', 0.25);
         ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
         ctx.globalAlpha = shield < 1.8 ? (0.45 + Math.sin(elapsed * 22) * 0.4) : 0.85;
         ctx.beginPath(); ctx.arc(0, 0, ship.r + 11, 0, Math.PI * 2); ctx.stroke();
@@ -399,12 +416,12 @@
       if (!boss) return;
       ctx.save();
       ctx.translate(boss.x, boss.y);
+      Draw.ambientGlow(ctx, 0, 0, boss.r * 1.65, '#ef4444', 0.34);
       ctx.rotate(boss.rot);
       const bg = ctx.createRadialGradient(-12, -12, 4, 0, 0, boss.r);
       bg.addColorStop(0, '#fca5a5');
       bg.addColorStop(0.45, '#dc2626');
       bg.addColorStop(1, '#450a0a');
-      ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 16;
       ctx.fillStyle = bg;
       ctx.beginPath();
       boss.verts.forEach((v, i) => {
@@ -412,7 +429,12 @@
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
       ctx.closePath(); ctx.fill();
-      ctx.shadowBlur = 0;
+      // Glowing magma cracks
+      ctx.strokeStyle = 'rgba(253,224,71,0.75)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-14, -4); ctx.lineTo(-2, 4); ctx.lineTo(12, -6);
+      ctx.moveTo(-2, 4); ctx.lineTo(6, 18);
+      ctx.stroke();
       ctx.fillStyle = 'rgba(69,10,10,0.55)';
       ctx.beginPath(); ctx.arc(-11, -8, 10, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(13, 9, 8, 0, Math.PI * 2); ctx.fill();
@@ -420,8 +442,7 @@
 
       // Boss HP Bar
       const bw = 96, bx = boss.x - bw / 2, by = boss.y - boss.r - 16;
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.roundRect(bx, by, bw, 7, 4); ctx.fill();
-      ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.roundRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (boss.hp / boss.maxHp)), 5, 3); ctx.fill();
+      Draw.hudBar(ctx, bx, by, bw, 7, boss.hp / Math.max(1, boss.maxHp), '#f43f5e', '#fbbf24');
     }
 
     function draw() {
@@ -429,20 +450,19 @@
       drawDeepSpace();
 
       bolts.forEach(b => {
-        ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 10;
+        Draw.ambientGlow(ctx, b.x, b.y - 3, 14, '#38bdf8', 0.48);
         ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.roundRect(b.x - 2, b.y - 10, 4, 14, 2); ctx.fill();
-        ctx.shadowBlur = 0;
       });
 
       crystals.forEach(c => {
         const col = c.type === 'shield' ? '#38bdf8' : (c.type === 'plasma' ? '#fbbf24' : (c.type === 'magnet' ? '#c084fc' : (c.type === 'heart' ? '#fb7185' : '#2dd4bf')));
+        Draw.ambientGlow(ctx, c.x, c.y, 20, col, 0.36);
         ctx.save(); ctx.translate(c.x, c.y);
-        ctx.shadowColor = col; ctx.shadowBlur = 12;
         ctx.fillStyle = col;
         ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(9, 0); ctx.lineTo(0, 11); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.62)';
+        ctx.fillStyle = 'rgba(255,255,255,0.68)';
         ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(4, 0); ctx.lineTo(0, 4); ctx.lineTo(-4, 0); ctx.closePath(); ctx.fill();
-        ctx.shadowBlur = 0; ctx.restore();
+        ctx.restore();
       });
 
       asteroids.forEach(a => {
@@ -466,14 +486,15 @@
       drawStarfighter();
 
       const prog = Math.min(1, elapsed / MISSION_TIME);
-      ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.roundRect(12, 8, W - 24, 5, 3); ctx.fill();
-      ctx.fillStyle = galaxy.bar; ctx.beginPath(); ctx.roundRect(12, 8, (W - 24) * prog, 5, 3); ctx.fill();
+      Draw.hudBar(ctx, 12, 8, W - 24, 6, prog, galaxy.bar, '#fde047');
 
+      Draw.hudPill(ctx, 10, 17, 104, 21);
+      Draw.hudPill(ctx, W - 66, 17, 56, 21);
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#e0f2fe'; ctx.textAlign = 'left';
-      ctx.fillText(`المتبقي: ${Math.max(0, Math.ceil(MISSION_TIME - elapsed))}ث${magnet > 0 ? ' · 🧲' : ''}`, 12, 30);
+      ctx.fillText(`المتبقي: ${Math.max(0, Math.ceil(MISSION_TIME - elapsed))}ث${magnet > 0 ? ' · 🧲' : ''}`, 16, 32);
       ctx.textAlign = 'right'; ctx.fillStyle = '#fb7185';
-      ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)), W - 12, 30);
+      ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)), W - 16, 32);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

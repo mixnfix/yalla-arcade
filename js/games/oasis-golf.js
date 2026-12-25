@@ -195,9 +195,11 @@
         ctx.fillStyle = (Math.floor(y / stripeH) % 2 === 0) ? world.turf[0] : world.turf[1];
         ctx.fillRect(14, y, W - 28, stripeH);
       }
+      if (level > 10 && level <= 20) Draw.waterShimmer(ctx, 14, 14, W - 28, H - 28, elapsed, 0.08);
 
-      // Boost pads
+      // Boost pads with glow
       boosts.forEach(bp => {
+        Draw.ambientGlow(ctx, bp.x + bp.w / 2, bp.y + bp.h / 2, Math.max(bp.w, bp.h) * 0.85, '#38bdf8', 0.25);
         ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
         ctx.beginPath(); ctx.roundRect(bp.x, bp.y, bp.w, bp.h, 8); ctx.fill();
         ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2; ctx.stroke();
@@ -206,12 +208,20 @@
         ctx.fillText('▲', bp.x + bp.w / 2, bp.y + bp.h * 0.68 - offset * 0.5);
       });
 
+      // Sand bunkers with inner shadow & raked curves
       sands.forEach(s => {
-        ctx.fillStyle = '#d97706'; ctx.beginPath(); ctx.roundRect(s.x - 2, s.y - 2, s.w + 4, s.h + 4, 18); ctx.fill();
+        ctx.fillStyle = '#b45309'; ctx.beginPath(); ctx.roundRect(s.x - 2, s.y - 2, s.w + 4, s.h + 4, 18); ctx.fill();
         ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 16); ctx.fill();
+        ctx.strokeStyle = 'rgba(180,83,9,0.22)'; ctx.lineWidth = 1.4;
+        for (let ry = s.y + 10; ry < s.y + s.h - 6; ry += 10) {
+          ctx.beginPath(); ctx.moveTo(s.x + 12, ry); ctx.quadraticCurveTo(s.x + s.w * 0.5, ry + 3, s.x + s.w - 12, ry); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(120,53,15,0.28)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(s.x + 1.5, s.y + 1.5, Math.max(2, s.w - 3), Math.max(2, s.h - 3), 15); ctx.stroke();
       });
 
       portals.forEach(p => {
+        Draw.ambientGlow(ctx, p.x, p.y, p.r * 2.1, p.col, 0.36);
         const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r + 4);
         g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, p.col); g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 4, 0, Math.PI * 2); ctx.fill();
@@ -221,19 +231,21 @@
       coins.forEach(c => {
         if (c.taken) return;
         const bob = Math.sin(elapsed * 4 + c.x) * 2.5;
+        Draw.ambientGlow(ctx, c.x, c.y + bob, c.r * 2.0, '#fbbf24', 0.32);
         Draw.glossySphere(ctx, c.x, c.y + bob, c.r, '#fef9c3', '#fbbf24', '#b45309', false);
         ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
         ctx.fillText('★', c.x, c.y + bob + 3.5);
       });
 
-      // Cup + waving flag
+      // Cup + waving flag with golden finial
       ctx.fillStyle = '#052e16'; ctx.beginPath(); ctx.arc(hole.x, hole.y, hole.r + 2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#090d14'; ctx.beginPath(); ctx.arc(hole.x, hole.y, hole.r - 1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#090d14'; ctx.beginPath(); ctx.arc(hole.x, hole.y, Math.max(1, hole.r - 1), 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(hole.x, hole.y); ctx.lineTo(hole.x, hole.y - 34); ctx.stroke();
       const wave = Math.sin(elapsed * 5) * 3;
       ctx.fillStyle = '#ef4444';
       ctx.beginPath(); ctx.moveTo(hole.x, hole.y - 34); ctx.quadraticCurveTo(hole.x + 10, hole.y - 30 + wave, hole.x + 20, hole.y - 26); ctx.lineTo(hole.x, hole.y - 19); ctx.closePath(); ctx.fill();
+      Draw.glossySphere(ctx, hole.x, hole.y - 36, 3.2, '#fef08a', '#f59e0b', '#92400e', false);
 
       [...walls, ...moving].forEach(w => {
         ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.roundRect(w.x + 3, w.y + 4, w.w, w.h, 4); ctx.fill();
@@ -245,7 +257,7 @@
       trail.forEach(t => {
         const a = Math.max(0, t.life / 0.36);
         ctx.fillStyle = `rgba(254, 240, 138, ${a * 0.55})`;
-        ctx.beginPath(); ctx.arc(t.x, t.y, 5.5 * a, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(t.x, t.y, Math.max(0.4, 5.5 * a), 0, Math.PI * 2); ctx.fill();
       });
 
       if (dragging && isStopped()) {
@@ -257,14 +269,25 @@
       }
 
       Draw.glossySphere(ctx, ball.x, ball.y, ball.r, '#ffffff', '#e2e8f0', '#94a3b8', true);
+      // Subtle golf ball dimple dots
+      ctx.fillStyle = 'rgba(148,163,184,0.45)';
+      ctx.beginPath();
+      ctx.arc(ball.x + 2, ball.y + 1, 1.1, 0, Math.PI * 2);
+      ctx.arc(ball.x - 1, ball.y + 3.5, 1.1, 0, Math.PI * 2);
+      ctx.arc(ball.x + 4, ball.y - 2, 0.9, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
+      // Wooden frame & brass corner plates with rivets
       ctx.strokeStyle = '#6f3e15'; ctx.lineWidth = 10; ctx.beginPath(); ctx.roundRect(12, 12, W - 24, H - 24, 15); ctx.stroke();
       ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(14, 14, W - 28, H - 28, 13); ctx.stroke();
+      [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]].forEach(([cx, cy]) => {
+        Draw.glossySphere(ctx, cx, cy, 4.2, '#fef08a', '#d97706', '#78350f', false);
+      });
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)'; ctx.beginPath(); ctx.roundRect(22, 22, 118, 24, 8); ctx.fill();
+      Draw.hudPill(ctx, 22, 22, 122, 24);
       ctx.fillStyle = '#fef3c7'; ctx.font = '800 12px Tajawal, system-ui'; ctx.textAlign = 'center';
-      ctx.fillText(`الضربات: ${strokes} / البار ${par}`, 81, 38);
+      ctx.fillText(`الضربات: ${strokes} / البار ${par}`, 83, 38);
 
       fx.draw(ctx, W, H);
     }
