@@ -2931,25 +2931,32 @@
         els.modal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
 
+        let roundStartBest = highScores[meta.id] || 0;
         const api = {
           onPauseChange(state) {
             setPauseIcons(Boolean(state));
           },
           onScore(val) {
+            if (val === 0) {
+              roundStartBest = highScores[meta.id] || 0;
+            }
             els.hudScore.textContent = String(val);
             if (val > (highScores[meta.id] || 0)) {
+              highScores[meta.id] = val;
+              Store.set('scores', highScores);
               els.hudBest.textContent = String(val);
+              updateStatsUI();
             }
           },
           onGameOver(finalScore) {
-            const prev = highScores[meta.id] || 0;
-            const isNew = finalScore > prev;
-            if (isNew) {
+            if (finalScore > (highScores[meta.id] || 0)) {
               highScores[meta.id] = finalScore;
               Store.set('scores', highScores);
               els.hudBest.textContent = String(finalScore);
               updateStatsUI();
             }
+            const isNew = finalScore > roundStartBest;
+            roundStartBest = highScores[meta.id] || 0;
             return isNew;
           }
         };
