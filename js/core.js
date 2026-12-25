@@ -459,10 +459,11 @@
     el.className = 'hidden absolute inset-0 z-20 rounded-2xl bg-[#090d14]/88 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center gap-3 text-white';
     parent.appendChild(el);
     return {
-      show({ title, subtitle, scoreText, stars = 0, isNewBest, buttonText, onAction, secondaryText, onSecondary }) {
+      show({ icon, title, subtitle, scoreText, stars = 0, isNewBest, buttonText, primaryText, onAction, secondaryText, onSecondary }) {
+        const btnLabel = buttonText || primaryText || 'متابعة';
         const starsHtml = stars > 0
           ? `<div class="flex items-center gap-2 text-3xl">${[1, 2, 3].map(n => `<span style="color:${n <= stars ? '#fbbf24' : 'rgba(255,255,255,0.2)'};text-shadow:${n <= stars ? '0 0 14px rgba(251,191,36,0.55)' : 'none'}">★</span>`).join('')}</div>`
-          : '';
+          : (icon ? `<div class="text-4xl leading-none">${icon}</div>` : '');
         el.innerHTML = `
           ${isNewBest ? '<span class="px-3 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-xs font-extrabold">رقم قياسي جديد!</span>' : ''}
           ${starsHtml}
@@ -470,7 +471,7 @@
           ${subtitle ? `<p class="text-xs text-slate-300 max-w-xs leading-relaxed">${subtitle}</p>` : ''}
           ${scoreText ? `<div class="px-4 py-1.5 rounded-xl bg-white/10 border border-white/15 text-base font-extrabold tabular-nums">${scoreText}</div>` : ''}
           <div class="flex items-center gap-2.5 mt-1">
-            <button type="button" data-ov-p class="btn-tactile px-6 py-2.5 rounded-xl bg-sky-500 text-white text-sm font-extrabold shadow-lg">${buttonText}</button>
+            <button type="button" data-ov-p class="btn-tactile px-6 py-2.5 rounded-xl bg-sky-500 text-white text-sm font-extrabold shadow-lg">${btnLabel}</button>
             ${secondaryText ? `<button type="button" data-ov-s class="btn-tactile px-4 py-2.5 rounded-xl bg-white/15 text-white text-sm font-bold">${secondaryText}</button>` : ''}
           </div>`;
         el.classList.remove('hidden');

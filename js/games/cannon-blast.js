@@ -226,6 +226,8 @@
       drops = [];
       paused = false;
       ended = false;
+      fx.clear();
+      api.onPauseChange(false);
       overlay.hide();
       syncStatusBtn();
       updateHUD();
@@ -240,14 +242,15 @@
       haptic(25);
       fx.burst(cannonX, floorY - 30, '#facc15', 26, 175);
       updateHUD();
-      api.onLevelWin(stars, score);
+      api.onLevelComplete(level, score, stars);
       overlay.show({
+        stars,
         icon: '👑',
         title: `تدمير كامل! (${level}/30)`,
         subtitle: `${'⭐'.repeat(stars)} · حطمت ${shatteredCount} صخرة · النقاط: ${score}`,
-        primaryText: level < 30 ? 'المستوى التالي ◀' : 'إعادة اللعب',
+        buttonText: level < 30 ? 'المستوى التالي ◀' : 'إعادة اللعب',
         secondaryText: 'خريطة المستويات',
-        onAction: () => { if (level < 30) api.onNextLevel(); else resetGame(); },
+        onAction: () => { if (level < 30) api.goToLevel(level + 1); else resetGame(); },
         onSecondary: () => { api.openLevelPicker && api.openLevelPicker(); }
       });
     }
@@ -262,7 +265,7 @@
         icon: '💥',
         title: 'تحطم المدفع!',
         subtitle: `حطمت ${shatteredCount} صخرة · النقاط: ${score}`,
-        primaryText: 'حاول مجدداً 🔄',
+        buttonText: 'حاول مجدداً 🔄',
         secondaryText: 'المستويات',
         onAction: () => resetGame(),
         onSecondary: () => { api.openLevelPicker && api.openLevelPicker(); }
@@ -669,7 +672,7 @@
           icon: '⏸️',
           title: 'إيقاف مؤقت',
           subtitle: `${WCFG.name} · المستوى ${level}/30`,
-          primaryText: 'استكمال اللعب ▶',
+          buttonText: 'استكمال اللعب ▶',
           secondaryText: 'إعادة المستوى',
           onAction: () => { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); },
           onSecondary: () => resetGame()

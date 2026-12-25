@@ -663,7 +663,8 @@
         }
         updateHeader();
       },
-      goToLevel(nextLvl) { launchLevel(game, nextLvl); }
+      goToLevel(nextLvl) { launchLevel(game, nextLvl); },
+      openLevelPicker() { const id = game.id; closeStage(); openLevels(id); }
     };
 
     requestAnimationFrame(() => {

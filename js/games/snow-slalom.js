@@ -252,6 +252,8 @@
       medals = [];
       paused = false;
       ended = false;
+      fx.clear();
+      api.onPauseChange(false);
       overlay.hide();
       syncJumpBtn();
       updateHUD();
@@ -267,14 +269,15 @@
       haptic(25);
       fx.burst(skierX, skierY, '#facc15', 26, 170);
       updateHUD();
-      api.onLevelWin(stars, score);
+      api.onLevelComplete(level, score, stars);
       overlay.show({
+        stars,
         icon: '🏅',
         title: `بطل المنحدر! (${level}/30)`,
         subtitle: `${'⭐'.repeat(stars)} · عبرت ${gatesCleared} بوابة · النقاط: ${score}`,
-        primaryText: level < 30 ? 'المستوى التالي ◀' : 'إعادة اللعب',
+        buttonText: level < 30 ? 'المستوى التالي ◀' : 'إعادة اللعب',
         secondaryText: 'خريطة المستويات',
-        onAction: () => { if (level < 30) api.onNextLevel(); else resetGame(); },
+        onAction: () => { if (level < 30) api.goToLevel(level + 1); else resetGame(); },
         onSecondary: () => { api.openLevelPicker && api.openLevelPicker(); }
       });
     }
@@ -289,7 +292,7 @@
         icon: '❄️',
         title: 'سقطت على الثلج!',
         subtitle: `قطعت ${Math.round((dist / targetDist) * 100)}% من السباق · النقاط: ${score}`,
-        primaryText: 'حاول مجدداً 🔄',
+        buttonText: 'حاول مجدداً 🔄',
         secondaryText: 'المستويات',
         onAction: () => resetGame(),
         onSecondary: () => { api.openLevelPicker && api.openLevelPicker(); }
@@ -707,7 +710,7 @@
           icon: '⏸️',
           title: 'إيقاف مؤقت',
           subtitle: `${WCFG.name} · المستوى ${level}/30`,
-          primaryText: 'استكمال التزلج ▶',
+          buttonText: 'استكمال التزلج ▶',
           secondaryText: 'إعادة المستوى',
           onAction: () => { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); },
           onSecondary: () => resetGame()

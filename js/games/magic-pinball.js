@@ -254,6 +254,8 @@
       placeBallReady();
       paused = false;
       ended = false;
+      fx.clear();
+      api.onPauseChange(false);
       overlay.hide();
       updateHUD();
     }
@@ -266,14 +268,15 @@
       haptic(25);
       fx.burst(W * 0.5, H * 0.4, '#facc15', 28, 180);
       updateHUD();
-      api.onLevelWin(stars, score);
+      api.onLevelComplete(level, score, stars);
       overlay.show({
+        stars,
         icon: '🔮',
         title: `فوز ملكي! (${level}/30)`,
         subtitle: `${'⭐'.repeat(stars)} · النقاط: ${score} · كرات متبقية: ${ballsLeft}`,
-        primaryText: level < 30 ? 'المستوى التالي ◀' : 'إعادة اللعب',
+        buttonText: level < 30 ? 'المستوى التالي ◀' : 'إعادة اللعب',
         secondaryText: 'خريطة المستويات',
-        onAction: () => { if (level < 30) api.onNextLevel(); else resetGame(); },
+        onAction: () => { if (level < 30) api.goToLevel(level + 1); else resetGame(); },
         onSecondary: () => { api.openLevelPicker && api.openLevelPicker(); }
       });
     }
@@ -288,7 +291,7 @@
         icon: '⚪',
         title: 'انتهت الكرات!',
         subtitle: `حققت ${score} من ${targetScore} نقطة`,
-        primaryText: 'حاول مجدداً 🔄',
+        buttonText: 'حاول مجدداً 🔄',
         secondaryText: 'المستويات',
         onAction: () => resetGame(),
         onSecondary: () => { api.openLevelPicker && api.openLevelPicker(); }
@@ -632,7 +635,7 @@
           icon: '⏸️',
           title: 'إيقاف مؤقت',
           subtitle: `${WCFG.name} · المستوى ${level}/30`,
-          primaryText: 'استكمال اللعب ▶',
+          buttonText: 'استكمال اللعب ▶',
           secondaryText: 'إعادة المستوى',
           onAction: () => { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); },
           onSecondary: () => resetGame()

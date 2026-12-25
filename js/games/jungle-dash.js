@@ -234,6 +234,8 @@
       pickups = [];
       paused = false;
       ended = false;
+      fx.clear();
+      api.onPauseChange(false);
       overlay.hide();
       updateHUD();
     }
@@ -247,14 +249,15 @@
       haptic(25);
       fx.burst(runnerX, runnerY, '#facc15', 26, 175);
       updateHUD();
-      api.onLevelWin(stars, score);
+      api.onLevelComplete(level, score, stars);
       overlay.show({
+        stars,
         icon: '🏛️',
         title: `وصلت للمعبد! (${level}/30)`,
         subtitle: `${'⭐'.repeat(stars)} · جمعت ${coins} عملة · النقاط: ${score}`,
-        primaryText: level < 30 ? 'المستوى التالي ◀' : 'إعادة اللعب',
+        buttonText: level < 30 ? 'المستوى التالي ◀' : 'إعادة اللعب',
         secondaryText: 'خريطة المستويات',
-        onAction: () => { if (level < 30) api.onNextLevel(); else resetGame(); },
+        onAction: () => { if (level < 30) api.goToLevel(level + 1); else resetGame(); },
         onSecondary: () => { api.openLevelPicker && api.openLevelPicker(); }
       });
     }
@@ -269,7 +272,7 @@
         icon: '🦁',
         title: 'تعثّرت في الأدغال!',
         subtitle: `قطعت ${Math.round((dist / targetDist) * 100)}% من الطريق · النقاط: ${score}`,
-        primaryText: 'حاول مجدداً 🔄',
+        buttonText: 'حاول مجدداً 🔄',
         secondaryText: 'المستويات',
         onAction: () => resetGame(),
         onSecondary: () => { api.openLevelPicker && api.openLevelPicker(); }
@@ -652,7 +655,7 @@
           icon: '⏸️',
           title: 'إيقاف مؤقت',
           subtitle: `${WCFG.name} · المستوى ${level}/30`,
-          primaryText: 'استكمال الركض ▶',
+          buttonText: 'استكمال الركض ▶',
           secondaryText: 'إعادة المستوى',
           onAction: () => { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); },
           onSecondary: () => resetGame()
