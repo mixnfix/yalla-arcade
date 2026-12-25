@@ -83,6 +83,16 @@
       worlds: ['خليج القراصنة', 'كهف الذهب', 'كنوز الفراعنة']
     },
     {
+      id: 'river-hop',
+      section: 'adventure',
+      title: 'قفزة النهر',
+      badge: '🐸 مغامرة النهر',
+      control: 'سحب / أزرار',
+      desc: 'اقفز بالضفدع المغامر على أوراق اللوتس وجذوع الخشب وتفادَ التماسيح عبر 3 أنهار ساحرة!',
+      cover: 'assets/cover_river_hop.jpg',
+      worlds: ['بحيرة اللوتس', 'أنهار الجليد', 'شلالات الذهب']
+    },
+    {
       id: 'castle-siege',
       section: 'kingdom',
       title: 'حصار القلعة',
@@ -123,6 +133,16 @@
       worlds: ['معبد الياقوت', 'قصر الزمرد', 'قلعة الشمس']
     },
     {
+      id: 'sky-tower',
+      section: 'kingdom',
+      title: 'برج السحاب',
+      badge: '🗼 بناء وتوازن',
+      control: 'لمس للإسقاط',
+      desc: 'أسقط طوابق القصر من الرافعة المتأرجحة بدقة مثالية مع المثبت المغناطيسي والقبة الذهبية!',
+      cover: 'assets/cover_sky_tower.jpg',
+      worlds: ['المدينة المشمسة', 'قلعة السحاب', 'برج النجوم']
+    },
+    {
       id: 'oasis-golf',
       section: 'sports',
       title: 'جولف الواحة',
@@ -161,16 +181,26 @@
       desc: 'دحرج الكرة بلفّة احترافية وأسقط القوارير وقارورة الملك الذهبية عبر 3 صالات عالمية!',
       cover: 'assets/cover_king_bowling.jpg',
       worlds: ['صالة الأبطال', 'صالة النجوم', 'البطولة الذهبية']
+    },
+    {
+      id: 'hero-archery',
+      section: 'sports',
+      title: 'رامي الأبطال',
+      badge: '🏹 رماية دقيقة',
+      control: 'سحب وإطلاق',
+      desc: 'اسحب القوس وأصِب منتصف الهدف والتفاحة الذهبية والبالونات مع تركيز الصقر في 3 ميادين!',
+      cover: 'assets/cover_hero_archery.jpg',
+      worlds: ['غابة الأبطال', 'ميدان القلعة', 'البطولة الذهبية']
     }
   ];
 
   const RANKS = [
     { min: 0, title: 'بطل جديد', color: '#94a3b8' },
-    { min: 60, title: 'مغامر شجاع', color: '#38bdf8' },
-    { min: 200, title: 'نجم الألعاب', color: '#10b981' },
-    { min: 420, title: 'قائد الأبطال', color: '#f59e0b' },
-    { min: 700, title: 'ملك التحدي', color: '#f97316' },
-    { min: 960, title: 'أسطورة يلا أركيد', color: '#fbbf24' }
+    { min: 80, title: 'مغامر شجاع', color: '#38bdf8' },
+    { min: 260, title: 'نجم الألعاب', color: '#10b981' },
+    { min: 540, title: 'قائد الأبطال', color: '#f59e0b' },
+    { min: 880, title: 'ملك التحدي', color: '#f97316' },
+    { min: 1200, title: 'أسطورة يلا أركيد', color: '#fbbf24' }
   ];
 
   let highScores = Store.get('scores', {});
