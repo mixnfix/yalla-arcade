@@ -73,6 +73,16 @@
       worlds: ['صحراء الأهرامات', 'جبال الثلج', 'سطح القمر']
     },
     {
+      id: 'treasure-claw',
+      section: 'adventure',
+      title: 'خطاف الكنوز',
+      badge: '⚓ صيد الكنوز',
+      control: 'لمس للإطلاق',
+      desc: 'أطلق الخطاف في اللحظة الصح لتصطاد صناديق الذهب والألماس مع السحب السريع والديناميت!',
+      cover: 'assets/cover_treasure_claw.jpg',
+      worlds: ['خليج القراصنة', 'كهف الذهب', 'كنوز الفراعنة']
+    },
+    {
       id: 'castle-siege',
       section: 'kingdom',
       title: 'حصار القلعة',
@@ -103,6 +113,16 @@
       worlds: ['الشعاب المرجانية', 'السفينة الغارقة', 'قصر أتلانتس']
     },
     {
+      id: 'gem-breaker',
+      section: 'kingdom',
+      title: 'كاسر الجواهر',
+      badge: '🧱 تكسير جواهر',
+      control: 'سحب / أزرار',
+      desc: 'حطّم قلاع الجواهر بكرة النار والثلاث كرات ومدفع الليزر وواجه قلب الكريستال العملاق!',
+      cover: 'assets/cover_gem_breaker.jpg',
+      worlds: ['معبد الياقوت', 'قصر الزمرد', 'قلعة الشمس']
+    },
+    {
       id: 'oasis-golf',
       section: 'sports',
       title: 'جولف الواحة',
@@ -131,16 +151,26 @@
       desc: 'قوّس الكرة حوالين الحائط البشري وسجّل في التسعين الذهبية عبر 3 استادات عالمية!',
       cover: 'assets/cover_curve_kick.jpg',
       worlds: ['ملعب الحي', 'استاد الأبطال', 'نهائي الكأس']
+    },
+    {
+      id: 'king-bowling',
+      section: 'sports',
+      title: 'ملك البولينج',
+      badge: '🎳 سترايك ذهبي',
+      control: 'سحب وتقويس',
+      desc: 'دحرج الكرة بلفّة احترافية وأسقط القوارير وقارورة الملك الذهبية عبر 3 صالات عالمية!',
+      cover: 'assets/cover_king_bowling.jpg',
+      worlds: ['صالة الأبطال', 'صالة النجوم', 'البطولة الذهبية']
     }
   ];
 
   const RANKS = [
     { min: 0, title: 'بطل جديد', color: '#94a3b8' },
-    { min: 45, title: 'مغامر شجاع', color: '#38bdf8' },
-    { min: 150, title: 'نجم الألعاب', color: '#10b981' },
-    { min: 320, title: 'قائد الأبطال', color: '#f59e0b' },
-    { min: 520, title: 'ملك التحدي', color: '#f97316' },
-    { min: 720, title: 'أسطورة يلا أركيد', color: '#fbbf24' }
+    { min: 60, title: 'مغامر شجاع', color: '#38bdf8' },
+    { min: 200, title: 'نجم الألعاب', color: '#10b981' },
+    { min: 420, title: 'قائد الأبطال', color: '#f59e0b' },
+    { min: 700, title: 'ملك التحدي', color: '#f97316' },
+    { min: 960, title: 'أسطورة يلا أركيد', color: '#fbbf24' }
   ];
 
   let highScores = Store.get('scores', {});
@@ -327,7 +357,7 @@
               <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-extrabold text-amber-400 tabular-nums">★ ${secStars}/${secMax}</span>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             ${secGames.map(g => renderGameCard(g, sec)).join('')}
           </div>
         </section>`;
