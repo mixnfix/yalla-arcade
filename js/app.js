@@ -10,6 +10,16 @@
 
   const SECTIONS = [
     {
+      id: 'legendary',
+      icon: '👑',
+      title: 'الألعاب الأسطورية',
+      subtitle: 'ألعاب ثلاثية الأبعاد بمستوى استوديو عالمي!',
+      accent: 'from-amber-400 via-orange-500 to-rose-500',
+      pillBg: 'rgba(245, 158, 11, 0.18)',
+      pillBorder: 'rgba(245, 158, 11, 0.55)',
+      pillText: '#fbbf24'
+    },
+    {
       id: 'adventure',
       icon: '⚔️',
       title: 'أبطال المغامرة',
@@ -42,6 +52,16 @@
   ];
 
   const GAMES = [
+    {
+      id: 'speed-legend-3d',
+      section: 'legendary',
+      title: 'أسطورة السرعة 3D',
+      badge: '👑 سباق 3D أسطوري',
+      control: 'سحب / أزرار + نيترو',
+      desc: 'سباق ثلاثي الأبعاد حقيقي بالتلال والمنعطفات والدريفت والنيترو الخارق وورشة تطوير السوبركار عبر 3 عوالم عالمية!',
+      cover: 'assets/cover_speed_legend_3d.jpg',
+      worlds: ['ساحل الغروب', 'طوكيو النيون', 'قمم الألب']
+    },
     {
       id: 'fruit-blade',
       section: 'adventure',
@@ -355,7 +375,7 @@
 
   let highScores = Store.get('scores', {});
   let progress = Store.get('progress', {});
-  let lastPlayedId = Store.get('last_game', 'fruit-blade');
+  let lastPlayedId = Store.get('last_game', 'speed-legend-3d');
   let themeMode = Store.get('theme', 'dark');
   let activeSection = 'all';
 
@@ -461,12 +481,15 @@
     ];
     els.sectionTabs.innerHTML = tabs.map(t => {
       const active = activeSection === t.id;
+      const spanCls = t.id === 'all' ? 'col-span-2 sm:col-span-1' : '';
       return `
         <button type="button" data-sec="${t.id}"
-          class="btn-tactile shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-extrabold border transition-colors ${
+          class="btn-tactile ${spanCls} shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-extrabold border transition-colors ${
             active
               ? 'bg-[var(--primary)] text-white border-transparent shadow-md'
-              : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]'
+              : t.id === 'legendary'
+                ? 'bg-[var(--card)] text-amber-400 border-amber-400/45'
+                : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]'
           }">
           <span>${t.icon}</span>
           <span>${t.title}</span>
@@ -487,13 +510,14 @@
     const stars = getStars(g.id);
     const best = highScores[g.id] || 0;
     const prog = getProg(g.id);
+    const isLeg = sec.id === 'legendary';
     return `
-      <article class="game-card rounded-3xl bg-[var(--card)] border border-[var(--border)] overflow-hidden shadow-sm flex flex-col">
+      <article class="game-card rounded-3xl bg-[var(--card)] border ${isLeg ? 'border-amber-400/55 ring-1 ring-amber-400/25' : 'border-[var(--border)]'} overflow-hidden shadow-sm flex flex-col">
         <button type="button" data-open="${g.id}" class="text-right flex flex-col flex-1 focus:outline-none">
           <div class="relative w-full aspect-[16/10] overflow-hidden bg-slate-900">
             <img src="${g.cover}" alt="${g.title}" class="card-img w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20"></div>
-            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-xl bg-black/60 backdrop-blur-md text-xs font-extrabold text-white">${g.badge}</span>
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-xl ${isLeg ? 'bg-amber-500/85 text-slate-950' : 'bg-black/60 text-white'} backdrop-blur-md text-xs font-extrabold">${g.badge}</span>
             <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-lg bg-black/65 backdrop-blur-md text-xs font-extrabold text-amber-300 tabular-nums">★ ${stars}/${MAX_STARS_PER_GAME}</span>
             <span class="absolute bottom-2.5 right-3 px-2 py-0.5 rounded-lg bg-black/55 backdrop-blur-md text-xs font-bold text-white">المستوى ${prog.unlocked}/${MAX_LEVELS}</span>
           </div>
@@ -523,9 +547,10 @@
       const secGames = GAMES.filter(g => g.section === sec.id);
       const secStars = secGames.reduce((sum, g) => sum + getStars(g.id), 0);
       const secMax = secGames.length * MAX_STARS_PER_GAME;
+      const isLeg = sec.id === 'legendary';
       return `
         <section class="space-y-3.5">
-          <div class="flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-[var(--card)] border border-[var(--border)]">
+          <div class="flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-[var(--card)] border ${isLeg ? 'border-amber-400/50' : 'border-[var(--border)]'}">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${sec.accent} text-white text-xl flex items-center justify-center shadow-md shrink-0">${sec.icon}</div>
               <div class="min-w-0">
