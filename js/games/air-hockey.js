@@ -36,9 +36,11 @@
     const GOAL_L = (W - GOAL_W) / 2;
     const GOAL_R = GOAL_L + GOAL_W;
     const PAD = 10;
+    const CORNER = 34;
 
     let raf = 0, running = true, paused = false, lastTs = 0, elapsed = 0;
     let myGoals = 0, aiGoals = 0, score = 0, resetTimer = 0;
+    let hitFxCd = 0, stuckTimer = 0;
 
     let player = { x: W / 2, y: H - 72, vx: 0, vy: 0, tx: W / 2, ty: H - 72, r: 22 };
     let ai = { x: W / 2, y: 72, vx: 0, vy: 0, r: 22 };
@@ -56,11 +58,13 @@
         r: 13, boosted: false
       };
       trail = [];
+      stuckTimer = 0;
     }
 
     function buildLevel() {
       fx.clear();
       myGoals = 0; aiGoals = 0; score = 0; resetTimer = 0; elapsed = 0;
+      hitFxCd = 0; stuckTimer = 0;
       player = { x: W / 2, y: H - 72, vx: 0, vy: 0, tx: W / 2, ty: H - 72, r: 22 };
       ai = { x: W / 2, y: 72, vx: 0, vy: 0, r: 22 };
       dragging = false;
@@ -81,32 +85,80 @@
       lastTs = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     }
 
+    function resolveCornerBevels() {
+      // 45-degree beveled corners prevent the puck from ever wedging into a 90-degree pocket
+      const corners = [
+        { cx: PAD + CORNER, cy: PAD + CORNER, nx: 0.7071, ny: 0.7071 },
+        { cx: W - PAD - CORNER, cy: PAD + CORNER, nx: -0.7071, ny: 0.7071 },
+        { cx: PAD + CORNER, cy: H - PAD - CORNER, nx: 0.7071, ny: -0.7071 },
+        { cx: W - PAD - CORNER, cy: H - PAD - CORNER, nx: -0.7071, ny: -0.7071 }
+      ];
+      for (const c of corners) {
+        const d = (puck.x - c.cx) * c.nx + (puck.y - c.cy) * c.ny;
+        const limit = -CORNER * 0.7071 + puck.r;
+        if (d < limit) {
+          const push = limit - d + 0.5;
+          puck.x += c.nx * push;
+          puck.y += c.ny * push;
+          const vn = puck.vx * c.nx + puck.vy * c.ny;
+          if (vn < 0) {
+            puck.vx -= 1.92 * vn * c.nx;
+            puck.vy -= 1.92 * vn * c.ny;
+          }
+          if (Math.hypot(puck.vx, puck.vy) < 160) {
+            puck.vx += c.nx * 140;
+            puck.vy += c.ny * 140;
+          }
+        }
+      }
+    }
+
     function resolveMalletHit(m, isPlayer) {
       const dx = puck.x - m.x, dy = puck.y - m.y;
       const dist = Math.hypot(dx, dy);
       const minD = puck.r + m.r;
       if (dist < minD && dist > 0.01) {
         const nx = dx / dist, ny = dy / dist;
-        puck.x = m.x + nx * (minD + 1);
-        puck.y = m.y + ny * (minD + 1);
+        const nearWall = puck.x < PAD + puck.r + 6 || puck.x > W - PAD - puck.r - 6 ||
+                         puck.y < PAD + puck.r + 6 || puck.y > H - PAD - puck.r - 6;
 
-        const rvx = puck.vx - m.vx, rvy = puck.vy - m.vy;
-        const vn = rvx * nx + rvy * ny;
-        if (vn < 0) {
-          puck.vx -= 1.85 * vn * nx;
-          puck.vy -= 1.85 * vn * ny;
+        if (nearWall) {
+          // Anti-pin escape: kick puck cleanly toward center arena & nudge mallet away
+          const toCx = W / 2 - puck.x, toCy = H / 2 - puck.y;
+          const toCd = Math.hypot(toCx, toCy) || 1;
+          const inX = toCx / toCd, inY = toCy / toCd;
+          puck.x += inX * 8;
+          puck.y += inY * 8;
+          puck.vx = inX * 290;
+          puck.vy = inY * 290;
+          if (!isPlayer) {
+            m.x = Phys.clamp(m.x - nx * 8, PAD + m.r + 12, W - PAD - m.r - 12);
+            m.y = Phys.clamp(m.y - ny * 8, PAD + m.r + 16, H / 2 - m.r - 6);
+          }
+        } else {
+          puck.x = m.x + nx * (minD + 1);
+          puck.y = m.y + ny * (minD + 1);
+          const rvx = puck.vx - m.vx, rvy = puck.vy - m.vy;
+          const vn = rvx * nx + rvy * ny;
+          if (vn < 0) {
+            puck.vx -= 1.85 * vn * nx;
+            puck.vy -= 1.85 * vn * ny;
+          }
+          puck.vx += m.vx * 0.65;
+          puck.vy += m.vy * 0.65;
+
+          const maxSpd = 660;
+          const spd = Math.hypot(puck.vx, puck.vy);
+          if (spd > maxSpd) { puck.vx = (puck.vx / spd) * maxSpd; puck.vy = (puck.vy / spd) * maxSpd; }
+          if (spd < 190) { puck.vx = nx * 220; puck.vy = ny * 220; }
         }
-        puck.vx += m.vx * 0.65;
-        puck.vy += m.vy * 0.65;
 
-        const maxSpd = 660;
-        const spd = Math.hypot(puck.vx, puck.vy);
-        if (spd > maxSpd) { puck.vx = (puck.vx / spd) * maxSpd; puck.vy = (puck.vy / spd) * maxSpd; }
-        if (spd < 180) { puck.vx = nx * 210; puck.vy = ny * 210; }
-
-        SFX.rim(); haptic(isPlayer ? 12 : 6);
-        fx.burst(puck.x - nx * puck.r, puck.y - ny * puck.r, isPlayer ? '#38bdf8' : '#fb7185', 8, 140);
-        if (spd > 460) fx.shake(4);
+        if (hitFxCd <= 0) {
+          hitFxCd = 0.07;
+          SFX.rim(); haptic(isPlayer ? 12 : 6);
+          fx.burst(puck.x - nx * puck.r, puck.y - ny * puck.r, isPlayer ? '#38bdf8' : '#fb7185', 8, 140);
+          if (Math.hypot(puck.vx, puck.vy) > 460) fx.shake(4);
+        }
       }
     }
 
@@ -154,18 +206,20 @@
         resetTimer = 0.75;
         puck.vx = 0; puck.vy = 0;
         puck.x = W / 2; puck.y = H / 2;
+        stuckTimer = 0;
       }
     }
 
     function update(dt) {
       if (fx.consumeFreeze(dt)) return;
       elapsed += dt;
+      if (hitFxCd > 0) hitFxCd = Math.max(0, hitFxCd - dt);
       fx.update(dt);
 
       // Player mallet smooth follow with real velocity computation
       const prevPx = player.x, prevPy = player.y;
-      player.tx = Phys.clamp(player.tx, PAD + player.r, W - PAD - player.r);
-      player.ty = Phys.clamp(player.ty, H / 2 + player.r + 4, H - PAD - player.r);
+      player.tx = Phys.clamp(player.tx, PAD + player.r + 4, W - PAD - player.r - 4);
+      player.ty = Phys.clamp(player.ty, H / 2 + player.r + 4, H - PAD - player.r - 4);
       player.x += (player.tx - player.x) * Math.min(1, dt * 22);
       player.y += (player.ty - player.y) * Math.min(1, dt * 22);
       player.vx = (player.x - prevPx) / Math.max(0.008, dt);
@@ -177,18 +231,18 @@
         return;
       }
 
-      // Adaptive AI Opponent (smoothly scales across levels 1..30)
+      // Adaptive AI Opponent — smartly backs off from corners so puck never gets pinned!
       const aiMaxSpd = Math.min(340, 155 + subLvl * 11 + worldIdx * 48);
-      let aiTx = W / 2, aiTy = 66;
-      if (puck.y < H / 2 + 12) {
-        // Attack or intercept puck in AI's half
-        aiTx = Phys.clamp(puck.x + puck.vx * 0.08, PAD + ai.r, W - PAD - ai.r);
-        aiTy = Phys.clamp(puck.y - 12, PAD + ai.r + 6, H / 2 - ai.r - 6);
-        if (puck.y < ai.y) aiTy = PAD + ai.r + 4; // Avoid hitting own goal
+      const puckInTopCorner = puck.y < PAD + 56 && (puck.x < PAD + 62 || puck.x > W - PAD - 62);
+      let aiTx = W / 2, aiTy = 74;
+      if (puck.y < H / 2 + 12 && !puckInTopCorner && puck.y >= ai.y - 6) {
+        // Attack or intercept puck cleanly in AI's half
+        aiTx = Phys.clamp(puck.x + puck.vx * 0.08, PAD + ai.r + 14, W - PAD - ai.r - 14);
+        aiTy = Phys.clamp(puck.y - 12, PAD + ai.r + 16, H / 2 - ai.r - 6);
       } else {
-        // Defend goal mouth tracking puck horizontally
-        aiTx = Phys.clamp(W / 2 + (puck.x - W / 2) * 0.52, GOAL_L + 12, GOAL_R - 12);
-        aiTy = 58;
+        // Defend goal mouth or step back to let corner/behind pucks escape
+        aiTx = Phys.clamp(W / 2 + (puck.x - W / 2) * 0.48, GOAL_L + 10, GOAL_R - 10);
+        aiTy = 70;
       }
       const prevAx = ai.x, prevAy = ai.y;
       const adx = aiTx - ai.x, ady = aiTy - ai.y;
@@ -222,21 +276,6 @@
           puck.boosted = false;
         }
 
-        // Side walls
-        if (puck.x - puck.r < PAD) { puck.x = PAD + puck.r; puck.vx = Math.abs(puck.vx) * 0.92; SFX.tap(); }
-        if (puck.x + puck.r > W - PAD) { puck.x = W - PAD - puck.r; puck.vx = -Math.abs(puck.vx) * 0.92; SFX.tap(); }
-
-        // Top & Bottom walls with Goal Openings
-        const inGoalX = puck.x > GOAL_L + puck.r * 0.5 && puck.x < GOAL_R - puck.r * 0.5;
-        if (puck.y - puck.r < PAD) {
-          if (inGoalX) { onGoalScored(true); return; }
-          puck.y = PAD + puck.r; puck.vy = Math.abs(puck.vy) * 0.92; SFX.tap();
-        }
-        if (puck.y + puck.r > H - PAD) {
-          if (inGoalX) { onGoalScored(false); return; }
-          puck.y = H - PAD - puck.r; puck.vy = -Math.abs(puck.vy) * 0.92; SFX.tap();
-        }
-
         // Midfield Bumper Pillars
         for (const bp of bumpers) {
           const dx = puck.x - bp.x, dy = puck.y - bp.y;
@@ -248,15 +287,50 @@
             const dot = puck.vx * nx + puck.vy * ny;
             puck.vx = (puck.vx - 2 * dot * nx) * 1.05;
             puck.vy = (puck.vy - 2 * dot * ny) * 1.05;
-            SFX.rim(); fx.burst(bp.x + nx * bp.r, bp.y + ny * bp.r, '#fde047', 6, 110);
+            if (hitFxCd <= 0) { hitFxCd = 0.06; SFX.rim(); fx.burst(bp.x + nx * bp.r, bp.y + ny * bp.r, '#fde047', 6, 110); }
           }
         }
 
         resolveMalletHit(player, true);
         resolveMalletHit(ai, false);
+
+        // Side walls
+        if (puck.x - puck.r < PAD) { puck.x = PAD + puck.r; puck.vx = Math.abs(puck.vx) * 0.92; if (hitFxCd <= 0) { hitFxCd = 0.06; SFX.tap(); } }
+        if (puck.x + puck.r > W - PAD) { puck.x = W - PAD - puck.r; puck.vx = -Math.abs(puck.vx) * 0.92; if (hitFxCd <= 0) { hitFxCd = 0.06; SFX.tap(); } }
+
+        // Top & Bottom walls with Goal Openings
+        const inGoalX = puck.x > GOAL_L + puck.r * 0.5 && puck.x < GOAL_R - puck.r * 0.5;
+        if (puck.y - puck.r < PAD) {
+          if (inGoalX) { onGoalScored(true); return; }
+          puck.y = PAD + puck.r; puck.vy = Math.abs(puck.vy) * 0.92; if (hitFxCd <= 0) { hitFxCd = 0.06; SFX.tap(); }
+        }
+        if (puck.y + puck.r > H - PAD) {
+          if (inGoalX) { onGoalScored(false); return; }
+          puck.y = H - PAD - puck.r; puck.vy = -Math.abs(puck.vy) * 0.92; if (hitFxCd <= 0) { hitFxCd = 0.06; SFX.tap(); }
+        }
+
+        // Beveled 45-degree corners kick puck cleanly away from edges
+        resolveCornerBevels();
       }
 
-      trail.push({ x: puck.x, y: puck.y, life: 0.22, fast: Math.hypot(puck.vx, puck.vy) > 360 });
+      // Universal Stuck-Puck Safety Watchdog (if puck stalls near any edge or in AI half)
+      const pSpd = Math.hypot(puck.vx, puck.vy);
+      const nearEdge = puck.x < PAD + 36 || puck.x > W - PAD - 36 || puck.y < PAD + 36 || puck.y > H - PAD - 36;
+      if (pSpd < 55 && (nearEdge || puck.y < H / 2)) {
+        stuckTimer += dt;
+        if (stuckTimer >= 0.85) {
+          stuckTimer = 0;
+          const dx = W / 2 - puck.x, dy = H / 2 - puck.y;
+          const d = Math.hypot(dx, dy) || 1;
+          puck.vx = (dx / d) * 260;
+          puck.vy = (dy / d) * 260;
+          fx.ring(puck.x, puck.y, '#fde047', 34);
+        }
+      } else {
+        stuckTimer = 0;
+      }
+
+      trail.push({ x: puck.x, y: puck.y, life: 0.22, fast: pSpd > 360 });
       if (trail.length > 16) trail.shift();
       trail.forEach(t => { t.life -= dt; });
       trail = trail.filter(t => t.life > 0);
@@ -294,11 +368,13 @@
         ctx.fillText('⚡', boostRing.x, boostRing.y + 1);
       }
 
-      // Outer Arena Rails (leaving crisp open Goal Mouths!)
-      ctx.strokeStyle = arena.rail; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      // Outer Arena Rails with beveled corners (leaving crisp open Goal Mouths!)
+      ctx.strokeStyle = arena.rail; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(GOAL_L, PAD); ctx.lineTo(PAD, PAD); ctx.lineTo(PAD, H - PAD); ctx.lineTo(GOAL_L, H - PAD);
-      ctx.moveTo(GOAL_R, PAD); ctx.lineTo(W - PAD, PAD); ctx.lineTo(W - PAD, H - PAD); ctx.lineTo(GOAL_R, H - PAD);
+      ctx.moveTo(GOAL_L, PAD); ctx.lineTo(PAD + CORNER, PAD); ctx.lineTo(PAD, PAD + CORNER);
+      ctx.lineTo(PAD, H - PAD - CORNER); ctx.lineTo(PAD + CORNER, H - PAD); ctx.lineTo(GOAL_L, H - PAD);
+      ctx.moveTo(GOAL_R, PAD); ctx.lineTo(W - PAD - CORNER, PAD); ctx.lineTo(W - PAD, PAD + CORNER);
+      ctx.lineTo(W - PAD, H - PAD - CORNER); ctx.lineTo(W - PAD - CORNER, H - PAD); ctx.lineTo(GOAL_R, H - PAD);
       ctx.stroke();
 
       // Glowing Goal Slots
