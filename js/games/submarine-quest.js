@@ -82,6 +82,7 @@
 
     // Persistent controls bar (created once so hold-buttons never drop pointerup)
     const controls = document.createElement('div');
+    controls.dir = 'ltr';
     controls.className = 'w-full flex items-center justify-center gap-2.5 px-1 select-none';
     controls.style.maxWidth = W + 'px';
 

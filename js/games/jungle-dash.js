@@ -75,6 +75,7 @@
 
     // Persistent controls bar (created once)
     const controls = document.createElement('div');
+    controls.dir = 'ltr';
     controls.className = 'w-full flex items-center justify-center gap-2.5 px-1 select-none';
     controls.style.maxWidth = W + 'px';
 
@@ -414,20 +415,15 @@
     }
 
     function drawBackground() {
-      // Jungle banks
-      ctx.fillStyle = WCFG.bank;
+      // Jungle banks with subtle depth gradient
+      const bankGrad = ctx.createLinearGradient(0, 0, W, 0);
+      bankGrad.addColorStop(0, WCFG.bank);
+      bankGrad.addColorStop(0.5, WCFG.path);
+      bankGrad.addColorStop(1, WCFG.bank);
+      ctx.fillStyle = bankGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // Scrolling jungle foliage on sides
-      const stepY = 58;
-      const offY = scrollY % stepY;
-      for (let y = -stepY + offY; y < H + stepY; y += stepY) {
-        ctx.fillStyle = WCFG.leaf;
-        ctx.beginPath(); ctx.arc(roadX * 0.45, y, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(W - roadX * 0.45, y + 24, 22, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // Main 3-lane temple road
+      // Main 3-lane ancient stone temple road
       const rg = ctx.createLinearGradient(roadX, 0, roadX + roadW, 0);
       rg.addColorStop(0, WCFG.path);
       rg.addColorStop(0.5, WCFG.pathLight);
@@ -435,10 +431,25 @@
       ctx.fillStyle = rg;
       ctx.fillRect(roadX, 0, roadW, H);
 
-      // Borders
+      // Scrolling stone paving slab seams for rich motion feel
+      const tileH = 44;
+      const tileOff = scrollY % tileH;
+      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+      ctx.lineWidth = 1.5;
+      for (let y = -tileH + tileOff; y < H + tileH; y += tileH) {
+        ctx.beginPath();
+        ctx.moveTo(roadX, y);
+        ctx.lineTo(roadX + roadW, y);
+        ctx.stroke();
+      }
+
+      // Carved stone borders with top highlight
       ctx.fillStyle = WCFG.border;
-      ctx.fillRect(roadX - 5, 0, 6, H);
-      ctx.fillRect(roadX + roadW - 1, 0, 6, H);
+      ctx.fillRect(roadX - 7, 0, 8, H);
+      ctx.fillRect(roadX + roadW - 1, 0, 8, H);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(roadX - 2, 0, 2, H);
+      ctx.fillRect(roadX + roadW, 0, 2, H);
 
       // Dashed lane dividers
       ctx.strokeStyle = WCFG.laneLine;
@@ -453,6 +464,36 @@
         ctx.stroke();
       }
       ctx.setLineDash([]);
+
+      // Layered tropical palm trees & foliage clusters along both banks
+      const palmStep = 76;
+      const palmOff = scrollY % palmStep;
+      for (let y = -palmStep + palmOff; y < H + palmStep; y += palmStep) {
+        for (const side of [-1, 1]) {
+          const px = side < 0 ? roadX * 0.44 : W - roadX * 0.44;
+          const py = side < 0 ? y : y + 34;
+          ctx.save();
+          ctx.translate(px, py);
+          // Dark shadow cluster
+          ctx.fillStyle = 'rgba(0,0,0,0.25)';
+          ctx.beginPath(); ctx.arc(2, 4, 20, 0, Math.PI * 2); ctx.fill();
+          // 6 layered palm fronds
+          for (let f = 0; f < 6; f++) {
+            const ang = (f / 6) * Math.PI * 2 + (side * 0.3);
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.fillStyle = f % 2 === 0 ? WCFG.leaf : '#15803d';
+            ctx.beginPath();
+            ctx.ellipse(13, 0, 14, 5.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          // Golden coconut / crown center
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
 
       // Moonlit fireflies
       if (WCFG.night) {

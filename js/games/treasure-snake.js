@@ -98,6 +98,7 @@
 
     // Persistent 4-way mobile touch D-pad (created once)
     const controls = document.createElement('div');
+    controls.dir = 'ltr';
     controls.className = 'w-full grid grid-cols-4 gap-2 px-1 select-none';
     controls.style.maxWidth = W + 'px';
 
@@ -109,11 +110,11 @@
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); queueDir(dx, dy); });
       return b;
     }
-    // RTL visual order: Right, Up, Down, Left
-    controls.appendChild(makeDirBtn('▶', 1, 0));
+    // Physical LTR order: Left, Up, Down, Right
+    controls.appendChild(makeDirBtn('◀', -1, 0));
     controls.appendChild(makeDirBtn('▲', 0, -1));
     controls.appendChild(makeDirBtn('▼', 0, 1));
-    controls.appendChild(makeDirBtn('◀', -1, 0));
+    controls.appendChild(makeDirBtn('▶', 1, 0));
     wrap.appendChild(controls);
 
     function queueDir(dx, dy) {
