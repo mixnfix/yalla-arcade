@@ -42,7 +42,7 @@
     const GOAL_Y_BOT = 205;
     const GOAL_H = 104;
     const GOAL_Y_TOP = GOAL_Y_BOT - GOAL_H;
-    const GOAL_W = 248;
+    const GOAL_W = Math.min(248, Math.round(W * 0.68));
     const GOAL_L = (W - GOAL_W) / 2;
     const GOAL_R = GOAL_L + GOAL_W;
     const SPOT_Y = H - 62;
@@ -153,91 +153,103 @@
       }
 
       if (ball) {
-        ball.t += dt / ball.dur;
-        const t = Math.min(1, ball.t);
-        // Parabolic 3D-like trajectory + Magnus curve + wind
-        const baseX = Phys.lerp(ball.sx, ball.tx, t);
-        const curveOffset = Math.sin(t * Math.PI) * ball.curve + (t * t) * WIND * 0.55;
-        ball.x = baseX + curveOffset;
-        const arcLift = Math.sin(t * Math.PI) * ball.arcH;
-        ball.y = Phys.lerp(ball.sy, ball.ty, t) - arcLift;
-        ball.z = t;
-        ball.rot += (8 + Math.abs(ball.curve) * 0.08) * dt;
+        if (!ball.resolved) {
+          ball.t += dt / ball.dur;
+          const t = Math.min(1, ball.t);
+          // Parabolic 3D-like trajectory + Magnus curve + wind
+          const baseX = Phys.lerp(ball.sx, ball.tx, t);
+          const curveOffset = Math.sin(t * Math.PI) * ball.curve + (t * t) * WIND * 0.55;
+          ball.x = baseX + curveOffset;
+          const arcLift = Math.sin(t * Math.PI) * ball.arcH;
+          ball.y = Phys.lerp(ball.sy, ball.ty, t) - arcLift;
+          ball.z = t;
+          ball.rot += (8 + Math.abs(ball.curve) * 0.08) * dt;
 
-        // Defenders jump as ball passes z ~ 0.35
-        if (wall.count > 0 && t > 0.28 && t < 0.72) {
-          wall.jump = Math.sin(((t - 0.28) / 0.44) * Math.PI) * 18;
-        } else {
-          wall.jump = 0;
-        }
-
-        // Check defending wall block at z ~ 0.52
-        if (!ball.resolved && wall.count > 0 && !ball.wallChecked && t >= 0.50) {
-          ball.wallChecked = true;
-          const wallHalfW = wall.count * 13;
-          const wallTop = 266 - wall.jump;
-          if (Math.abs(ball.x - wall.x) < wallHalfW + 6 && ball.y > wallTop) {
-            ball.resolved = true;
-            ball.outcome = 'blocked';
-            streak = 0;
-            SFX.hit(); haptic(16); fx.shake(6);
-            fx.burst(ball.x, ball.y, '#fbbf24', 14, 150);
-            fx.popup(ball.x, ball.y - 20, 'صدّها الحائط!', '#fb7185', 16);
-          }
-        }
-
-        // Goalkeeper reacts & dives once t > 0.34
-        if (!ball.resolved && t > 0.34) {
-          const keeperSpeed = 128 + subLvl * 8 + worldIdx * 24;
-          const aimX = Phys.clamp(ball.tx + WIND * 0.3, GOAL_L + 22, GOAL_R - 22);
-          const diff = aimX - keeper.x;
-          keeper.x += Phys.clamp(diff, -keeperSpeed * dt, keeperSpeed * dt);
-          keeper.dive = Math.min(1, keeper.dive + dt * 3.4);
-          keeper.diveDir = diff >= 0 ? 1 : -1;
-        }
-
-        trail.push({ x: ball.x, y: ball.y, r: 16 * (1 - t * 0.54), life: 0.32, curve: Math.abs(ball.curve) > 28 });
-        if (trail.length > 22) trail.shift();
-
-        // Arrival at goal line (t >= 1)
-        if (!ball.resolved && t >= 1) {
-          ball.resolved = true;
-          const inWidth = ball.x > GOAL_L + 7 && ball.x < GOAL_R - 7;
-          const inHeight = ball.y > GOAL_Y_TOP + 6 && ball.y < GOAL_Y_BOT + 4;
-          const hitPost = (Math.abs(ball.x - GOAL_L) <= 9 || Math.abs(ball.x - GOAL_R) <= 9) && ball.y >= GOAL_Y_TOP - 4 && ball.y <= GOAL_Y_BOT + 4;
-          const keeperSaved = Math.abs(ball.x - keeper.x) < 28 && Math.abs(ball.y - (GOAL_Y_BOT - 34)) < 38;
-
-          if (inWidth && inHeight && !keeperSaved) {
-            ball.outcome = 'goal';
-            goals++; streak++; netRipple = 1.0;
-            const hitBonus = bonusTarget.active && Phys.dist(ball.x, ball.y, bonusTarget.x, bonusTarget.y) < bonusTarget.r + 12;
-            const isCurved = Math.abs(ball.curve) >= 34;
-            const pts = (hitBonus ? 260 : (isCurved ? 170 : 120)) + (streak >= 2 ? 40 : 0);
-            score += pts; api.onScore(score);
-            SFX.swish(); haptic(20);
-            if (hitBonus) { bonusTarget.active = false; fx.freeze(0.04); }
-            fx.ring(ball.x, ball.y, hitBonus ? '#fde047' : '#38bdf8', 78);
-            fx.burst(ball.x, ball.y, hitBonus ? '#fde047' : '#4ade80', 26, 195);
-            const msg = hitBonus ? `🎯 في التسعين! +${pts}` : (isCurved ? `🌀 قذيفة مقوّسة! +${pts}` : `⚽ جوووول! +${pts}`);
-            fx.popup(ball.x, ball.y - 16, msg, '#fde047', 18);
-          } else if (keeperSaved) {
-            ball.outcome = 'saved'; streak = 0;
-            SFX.hit(); haptic(14);
-            fx.burst(keeper.x, ball.y, '#38bdf8', 14, 150);
-            fx.popup(keeper.x, ball.y - 24, '🧤 تصدى لها الحارس!', '#fb7185', 16);
-          } else if (hitPost) {
-            ball.outcome = 'post'; streak = 0;
-            SFX.rim(); haptic(14); fx.shake(5);
-            fx.burst(ball.x, ball.y, '#ffffff', 12, 140);
-            fx.popup(ball.x, ball.y - 20, 'في العارضة!', '#fbbf24', 16);
+          // Defenders jump as ball passes z ~ 0.35
+          if (wall.count > 0 && t > 0.28 && t < 0.72) {
+            wall.jump = Math.sin(((t - 0.28) / 0.44) * Math.PI) * 18;
           } else {
-            ball.outcome = 'miss'; streak = 0;
-            SFX.tap();
-            fx.popup(W / 2, GOAL_Y_TOP - 10, 'خارج المرمى!', '#cbd5e1', 15);
+            wall.jump = 0;
           }
-        }
 
-        if (ball.resolved) {
+          // Check defending wall block at z ~ 0.50
+          if (wall.count > 0 && !ball.wallChecked && t >= 0.50) {
+            ball.wallChecked = true;
+            const wallHalfW = wall.count * 13;
+            const wallTop = 266 - wall.jump;
+            if (Math.abs(ball.x - wall.x) < wallHalfW + 6 && ball.y > wallTop) {
+              ball.resolved = true;
+              ball.outcome = 'blocked';
+              ball.rvx = (ball.x >= wall.x ? 1 : -1) * 120;
+              ball.rvy = -120;
+              streak = 0;
+              SFX.hit(); haptic(16); fx.shake(6);
+              fx.burst(ball.x, ball.y, '#fbbf24', 14, 150);
+              fx.popup(ball.x, ball.y - 20, 'صدّها الحائط!', '#fb7185', 16);
+            }
+          }
+
+          // Goalkeeper reacts & dives once t > 0.34
+          if (!ball.resolved && t > 0.34) {
+            const keeperSpeed = 128 + subLvl * 8 + worldIdx * 24;
+            const aimX = Phys.clamp(ball.tx + WIND * 0.3, GOAL_L + 22, GOAL_R - 22);
+            const diff = aimX - keeper.x;
+            keeper.x += Phys.clamp(diff, -keeperSpeed * dt, keeperSpeed * dt);
+            keeper.dive = Math.min(1, keeper.dive + dt * 3.4);
+            keeper.diveDir = diff >= 0 ? 1 : -1;
+          }
+
+          trail.push({ x: ball.x, y: ball.y, r: 16 * (1 - t * 0.54), life: 0.32, curve: Math.abs(ball.curve) > 28 });
+          if (trail.length > 22) trail.shift();
+
+          // Arrival at goal line (t >= 1)
+          if (!ball.resolved && t >= 1) {
+            ball.resolved = true;
+            const inWidth = ball.x > GOAL_L + 7 && ball.x < GOAL_R - 7;
+            const inHeight = ball.y > GOAL_Y_TOP + 6 && ball.y < GOAL_Y_BOT + 4;
+            const hitPost = (Math.abs(ball.x - GOAL_L) <= 9 || Math.abs(ball.x - GOAL_R) <= 9) && ball.y >= GOAL_Y_TOP - 4 && ball.y <= GOAL_Y_BOT + 4;
+            const keeperSaved = Math.abs(ball.x - keeper.x) < 28 && Math.abs(ball.y - (GOAL_Y_BOT - 34)) < 38;
+
+            if (inWidth && inHeight && !keeperSaved) {
+              ball.outcome = 'goal';
+              ball.rvx = 0; ball.rvy = 45;
+              goals++; streak++; netRipple = 1.0;
+              const hitBonus = bonusTarget.active && Phys.dist(ball.x, ball.y, bonusTarget.x, bonusTarget.y) < bonusTarget.r + 12;
+              const isCurved = Math.abs(ball.curve) >= 34;
+              const pts = (hitBonus ? 260 : (isCurved ? 170 : 120)) + (streak >= 2 ? 40 : 0);
+              score += pts; api.onScore(score);
+              SFX.swish(); haptic(20);
+              if (hitBonus) { bonusTarget.active = false; fx.freeze(0.04); }
+              fx.ring(ball.x, ball.y, hitBonus ? '#fde047' : '#38bdf8', 78);
+              fx.burst(ball.x, ball.y, hitBonus ? '#fde047' : '#4ade80', 26, 195);
+              const msg = hitBonus ? `🎯 في التسعين! +${pts}` : (isCurved ? `🌀 قذيفة مقوّسة! +${pts}` : `⚽ جوووول! +${pts}`);
+              fx.popup(ball.x, ball.y - 16, msg, '#fde047', 18);
+            } else if (keeperSaved) {
+              ball.outcome = 'saved'; streak = 0;
+              ball.rvx = (ball.x >= keeper.x ? 1 : -1) * 140; ball.rvy = -90;
+              SFX.hit(); haptic(14);
+              fx.burst(keeper.x, ball.y, '#38bdf8', 14, 150);
+              fx.popup(keeper.x, ball.y - 24, '🧤 تصدى لها الحارس!', '#fb7185', 16);
+            } else if (hitPost) {
+              ball.outcome = 'post'; streak = 0;
+              ball.rvx = (ball.x < W / 2 ? -1 : 1) * 150; ball.rvy = -100;
+              SFX.rim(); haptic(14); fx.shake(5);
+              fx.burst(ball.x, ball.y, '#ffffff', 12, 140);
+              fx.popup(ball.x, ball.y - 20, 'في العارضة!', '#fbbf24', 16);
+            } else {
+              ball.outcome = 'miss'; streak = 0;
+              ball.rvx = (ball.tx - ball.sx) * 0.4; ball.rvy = -40;
+              SFX.tap();
+              fx.popup(W / 2, GOAL_Y_TOP - 10, 'خارج المرمى!', '#cbd5e1', 15);
+            }
+          }
+        } else {
+          // Physical rebound / net drop after impact
+          ball.x += (ball.rvx || 0) * dt;
+          ball.rvy = (ball.rvy || 0) + (ball.outcome === 'goal' ? 180 : 420) * dt;
+          ball.y = Math.min(GOAL_Y_BOT + 18, ball.y + ball.rvy * dt);
+          if (ball.outcome === 'blocked') ball.z = Math.max(0.25, ball.z - dt * 0.35);
+          ball.rot += 6 * dt;
           ball.wait = (ball.wait || 0) + dt;
           if (ball.wait >= 0.72) {
             ball = null;
@@ -476,7 +488,7 @@
 
     frame.addEventListener('pointerdown', onD);
     window.addEventListener('pointermove', onM);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     buildLevel();
 
     return {
@@ -484,7 +496,7 @@
       pause() { paused = true; cancelAnimationFrame(raf); overlay.show({ title: 'إيقاف مؤقت', buttonText: 'كمّل اللعب', onAction: () => this.resume() }); },
       resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); raf = requestAnimationFrame(loop); },
       onThemeChange: draw,
-      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); }
+      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU); }
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

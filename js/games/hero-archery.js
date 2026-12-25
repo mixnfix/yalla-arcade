@@ -102,7 +102,7 @@
     function computeLaunch() {
       const dx = sx - cx, dy = sy - cy;
       const dist = Math.hypot(dx, dy);
-      if (dist < 14) return null;
+      if (dist < 14 || dx <= 6) return null;
       const power = Phys.clamp(dist * 4.9, 170, 560);
       const ang = Phys.clamp(Math.atan2(dy, dx), -1.15, 0.55);
       return { vx: Math.cos(ang) * power, vy: Math.sin(ang) * power, ang, power };
@@ -388,7 +388,7 @@
 
     frame.addEventListener('pointerdown', onD);
     window.addEventListener('pointermove', onM);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     buildLevel();
 
     return {
@@ -396,7 +396,7 @@
       pause() { paused = true; cancelAnimationFrame(raf); overlay.show({ title: 'إيقاف مؤقت', buttonText: 'كمّل الرماية', onAction: () => this.resume() }); },
       resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); raf = requestAnimationFrame(loop); },
       onThemeChange: draw,
-      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); }
+      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU); }
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

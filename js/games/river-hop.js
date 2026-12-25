@@ -446,7 +446,7 @@
     controls.querySelector('[data-rh="r"]').onclick = () => hop(54, 0);
 
     frame.addEventListener('pointerdown', onD);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     window.addEventListener('keydown', onKD);
     buildLevel();
 
@@ -455,7 +455,7 @@
       pause() { paused = true; cancelAnimationFrame(raf); overlay.show({ title: 'إيقاف مؤقت', buttonText: 'كمّل القفز', onAction: () => this.resume() }); },
       resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); raf = requestAnimationFrame(loop); },
       onThemeChange: draw,
-      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointerup', onU); window.removeEventListener('keydown', onKD); }
+      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU); window.removeEventListener('keydown', onKD); }
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

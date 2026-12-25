@@ -31,7 +31,7 @@
     const N = 7;
     const NUM_TYPES = worldIdx === 2 ? 6 : 5;
     const MOVES_LIMIT = Math.max(16, 22 + Math.floor(subLvl / 3));
-    const TARGET_SCORE = 550 + (level - 1) * 95;
+    const TARGET_SCORE = 480 + (level - 1) * 70;
     const HAS_ICE = level >= 8;
 
     const BOARD_SIZE = Math.min(W - 24, H - 64);
@@ -203,7 +203,7 @@
             if (!extra.has(k2)) { extra.add(k2); q.push(k2); }
           }
         } else if (cell.special === 'bomb') {
-          SFX.boom(); fx.shake(8); fx.ring(p.x, p.y, '#fde047', 82);
+          SFX.explode(); fx.shake(8); fx.ring(p.x, p.y, '#fde047', 82);
           for (let dr = -1; dr <= 1; dr++) {
             for (let dc = -1; dc <= 1; dc++) {
               const nr = r + dr, nc = c + dc;
@@ -490,7 +490,7 @@
           board[r][c] = null;
         });
         score += toSmash.size * 35; api.onScore(score);
-        SFX.boom(); haptic(18); fx.shake(6);
+        SFX.explode(); haptic(18); fx.shake(6);
         fx.burst(p.x, p.y, '#fde047', 16, 150);
         fx.popup(p.x, p.y - 12, '🔨 تحطيم!', '#fde047', 15);
         // Drop columns & trigger cascades
@@ -539,7 +539,7 @@
 
     frame.addEventListener('pointerdown', onD);
     window.addEventListener('pointermove', onM);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     buildLevel();
 
     return {
@@ -547,7 +547,7 @@
       pause() { paused = true; cancelAnimationFrame(raf); overlay.show({ title: 'إيقاف مؤقت', buttonText: 'كمّل اللعب', onAction: () => this.resume() }); },
       resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); raf = requestAnimationFrame(loop); },
       onThemeChange: draw,
-      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); }
+      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU); }
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

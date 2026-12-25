@@ -153,7 +153,7 @@
 
           if (absDx <= maxAllow) {
             const isPerfect = absDx <= perfectTol;
-            const snappedX = isPerfect ? top.x : top.x + dx * 0.85;
+            const snappedX = Phys.clamp(isPerfect ? top.x : top.x + dx * 0.85, BASE_W * 0.65, W - BASE_W * 0.65);
             const newW = isPerfect ? Math.min(BASE_W + 10, top.w + 4) : Math.max(52, top.w - absDx * 0.25);
 
             tower.push({

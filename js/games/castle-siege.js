@@ -202,6 +202,10 @@
       guards.forEach(g => {
         if (!g.alive) return;
         g.vy += GRAV * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= 0.95;
+        if (g.x < -18 || g.x > W + 18) {
+          g.alive = false; score += 150; SFX.combo(2);
+          return;
+        }
         if (g.y + g.r > GROUND_Y) {
           if (Math.abs(g.vy) > 165) { g.alive = false; score += 150; SFX.combo(2); fx.burst(g.x, g.y, '#10b981', 14); }
           g.y = GROUND_Y - g.r; g.vy *= -0.25;
@@ -395,7 +399,7 @@
 
     frame.addEventListener('pointerdown', onD);
     window.addEventListener('pointermove', onM);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     buildLevel();
 
     return {
@@ -403,7 +407,7 @@
       pause() { paused = true; cancelAnimationFrame(raf); overlay.show({ title: 'إيقاف مؤقت', buttonText: 'كمّل اللعب', onAction: () => this.resume() }); },
       resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); raf = requestAnimationFrame(loop); },
       onThemeChange: draw,
-      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); }
+      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU); }
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -172,22 +172,22 @@
 
             // Motor drive along terrain tangent
             const tx = Math.cos(slopeAngle), ty = Math.sin(slopeAngle);
-            const driveAcc = (365 + worldIdx * 24) * world.grip;
+            const driveAcc = (420 + worldIdx * 32) * world.grip;
             if (gOn && fuel > 0) {
               car.vx += tx * driveAcc * sdt;
               car.vy += ty * driveAcc * 0.55 * sdt;
               // Slight wheelie torque for fun jumps
-              car.av -= 1.6 * sdt;
-              fuel = Math.max(0, fuel - 4.2 * sdt);
+              car.av -= 1.5 * sdt;
+              fuel = Math.max(0, fuel - 4.0 * sdt);
             } else if (bOn && fuel > 0) {
               car.vx -= tx * (driveAcc * 0.72) * sdt;
               car.av += 1.4 * sdt;
-              fuel = Math.max(0, fuel - 2.4 * sdt);
+              fuel = Math.max(0, fuel - 2.2 * sdt);
             }
             if (boostT > 0) {
               car.vx += tx * 420 * sdt;
             }
-            car.vx *= Math.pow(0.76, sdt);
+            car.vx *= Math.pow(0.84, sdt);
           } else {
             // Landed upside down — dampen sliding
             car.vx *= Math.pow(0.18, sdt);

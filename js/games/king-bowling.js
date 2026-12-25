@@ -35,7 +35,7 @@
     const subLvl = ((level - 1) % 10) + 1;
 
     const TOTAL_FRAMES = Math.min(5, 3 + Math.floor(level / 11));
-    const TARGET_SCORE = TOTAL_FRAMES * (72 + Math.min(48, subLvl * 3 + worldIdx * 10));
+    const TARGET_SCORE = TOTAL_FRAMES * (66 + Math.min(34, subLvl * 2.4 + worldIdx * 7));
     const HAS_BUMPERS = level <= 5;
     const HAS_OBSTACLE = level >= 12;
 
@@ -499,10 +499,12 @@
     }
 
     function toC(e) { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }; }
+    let aimX0 = 0;
     const onD = e => {
       if (e.target.closest('button') || !running || paused || ball) return;
       const p = toC(e);
       swiping = true;
+      aimX0 = aimX;
       swipePts = [p];
     };
     const onM = e => {
@@ -510,10 +512,10 @@
       const p = toC(e);
       swipePts.push(p);
       if (swipePts.length > 36) swipePts.shift();
-      // If dragging horizontally near the bottom without swiping up, nudge ball position smoothly
+      // Only nudge ball position relatively when sliding horizontally near the bottom
       const p0 = swipePts[0];
-      if (Math.abs(p.y - p0.y) < 18 && p.y > H - 120) {
-        aimX = Phys.clamp((p.x - W / 2) / BOT_HALF_W, -0.78, 0.78);
+      if (Math.abs(p.x - p0.x) > 10 && Math.abs(p.y - p0.y) < 14 && p0.y > H - 130) {
+        aimX = Phys.clamp(aimX0 + (p.x - p0.x) / BOT_HALF_W, -0.78, 0.78);
       }
     };
     const onU = () => {
@@ -540,7 +542,7 @@
 
     frame.addEventListener('pointerdown', onD);
     window.addEventListener('pointermove', onM);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     buildLevel();
 
     return {
@@ -548,7 +550,7 @@
       pause() { paused = true; cancelAnimationFrame(raf); overlay.show({ title: 'إيقاف مؤقت', buttonText: 'كمّل اللعب', onAction: () => this.resume() }); },
       resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); raf = requestAnimationFrame(loop); },
       onThemeChange: draw,
-      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); }
+      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU); }
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

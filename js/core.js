@@ -94,6 +94,7 @@
       tone(70, 0.38, 'sine', 0.12, 28);
       noise(0.32, 320, 0.14, 'lowpass');
     },
+    boom() { this.explode(); },
     putt() { tone(260, 0.06, 'triangle', 0.08, 170); noise(0.03, 1200, 0.04, 'bandpass'); },
     cup() {
       tone(680, 0.07, 'sine', 0.07, 520, 0);

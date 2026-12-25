@@ -37,7 +37,7 @@
 
     const JAR = { x: 22, y: 74, w: W - 44, h: H - 90 };
     const DANGER_Y = JAR.y + 34;
-    const GOAL_SCORE = 260 + level * 145;
+    const GOAL_SCORE = 300 + level * 95;
 
     let raf = 0, running = true, paused = false, lastTs = 0, elapsed = 0;
     let score = 0, bodies = [], dropX = W / 2, curTier = 0, nextTier = 1, curWild = false;
@@ -284,7 +284,7 @@
 
     frame.addEventListener('pointerdown', onD);
     window.addEventListener('pointermove', onM);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     buildLevel();
 
     return {
@@ -292,7 +292,7 @@
       pause() { paused = true; cancelAnimationFrame(raf); overlay.show({ title: 'إيقاف مؤقت', buttonText: 'كمّل اللعب', onAction: () => this.resume() }); },
       resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); raf = requestAnimationFrame(loop); },
       onThemeChange: draw,
-      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); }
+      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU); }
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

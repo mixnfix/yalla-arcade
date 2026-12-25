@@ -178,7 +178,7 @@
         const pts = (br.maxHp * 25 + Math.min(40, combo * 5));
         score += pts; api.onScore(score);
         if (br.tnt) {
-          SFX.boom(); haptic(20); fx.shake(8);
+          SFX.explode(); haptic(20); fx.shake(8);
           fx.ring(cx, cy, '#fb923c', 74);
           fx.burst(cx, cy, '#f97316', 20, 180);
           fx.popup(cx, cy, '💥 انفجار!', '#fb923c', 15);
@@ -205,7 +205,7 @@
       if (boss.hp <= 0) {
         boss.alive = false;
         score += 250; api.onScore(score);
-        SFX.boom(); haptic(28); fx.shake(12); fx.flash(0.25); fx.freeze(0.04);
+        SFX.explode(); haptic(28); fx.shake(12); fx.flash(0.25); fx.freeze(0.04);
         fx.ring(boss.x, boss.y, '#fde047', 110);
         fx.burst(boss.x, boss.y, '#fbbf24', 30, 210);
         fx.popup(boss.x, boss.y, '👑 تحطيم القلب +250!', '#fde047', 17);
@@ -602,7 +602,7 @@
 
     frame.addEventListener('pointerdown', onD);
     window.addEventListener('pointermove', onM);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     window.addEventListener('keydown', onKD);
     window.addEventListener('keyup', onKU);
     buildLevel();
@@ -616,7 +616,7 @@
         running = false; cancelAnimationFrame(raf);
         frame.removeEventListener('pointerdown', onD);
         window.removeEventListener('pointermove', onM);
-        window.removeEventListener('pointerup', onU);
+        window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU);
         window.removeEventListener('keydown', onKD);
         window.removeEventListener('keyup', onKU);
       }

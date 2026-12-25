@@ -45,7 +45,7 @@
     const NUM_COLORS = Math.min(6, 4 + Math.floor(level / 9));
 
     const COLS = 10;
-    const R = 17.5;
+    const R = Math.min(17.5, Math.floor(((W - 18) / (COLS * 2)) * 10) / 10);
     const ROW_H = R * 1.72;
     const TOP_Y = 36;
     const LEFT_X = (W - (COLS * R * 2)) / 2 + R;
@@ -204,7 +204,7 @@
 
       const pos = cellPos(bestR, bestC);
       if (b.special === 'bomb') {
-        SFX.boom(); haptic(24); fx.shake(9);
+        SFX.explode(); haptic(24); fx.shake(9);
         fx.ring(pos.x, pos.y, '#fb7185', 86);
         let popped = 0;
         for (let r = 0; r < grid.length; r++) {
@@ -567,7 +567,7 @@
 
     frame.addEventListener('pointerdown', onD);
     window.addEventListener('pointermove', onM);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     buildLevel();
 
     return {
@@ -575,7 +575,7 @@
       pause() { paused = true; cancelAnimationFrame(raf); overlay.show({ title: 'إيقاف مؤقت', buttonText: 'كمّل اللعب', onAction: () => this.resume() }); },
       resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); raf = requestAnimationFrame(loop); },
       onThemeChange: draw,
-      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); }
+      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU); }
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

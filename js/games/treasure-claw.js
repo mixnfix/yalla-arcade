@@ -95,7 +95,7 @@
           dynamiteLeft--;
           const g = claw.grabbed;
           claw.grabbed = null;
-          SFX.boom(); haptic(22); fx.shake(8);
+          SFX.explode(); haptic(22); fx.shake(8);
           fx.burst(claw.tipX, claw.tipY, '#fb923c', 20, 175);
           fx.ring(claw.tipX, claw.tipY, '#fde047', 60);
           fx.popup(claw.tipX, claw.tipY - 12, '💥 تم التفجير!', '#fb923c', 15);
@@ -174,7 +174,7 @@
     }
 
     function detonateTNT(tntItem) {
-      SFX.boom(); haptic(28); fx.shake(12); fx.flash(0.24);
+      SFX.explode(); haptic(28); fx.shake(12); fx.flash(0.24);
       fx.ring(tntItem.x, tntItem.y, '#fb923c', 110);
       fx.burst(tntItem.x, tntItem.y, '#f97316', 28, 210);
       let bonus = 40;

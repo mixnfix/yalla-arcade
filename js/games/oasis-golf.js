@@ -90,17 +90,18 @@
         hole.x = rx(0.8);
       }
 
-      // World 2 & 3 add extra moving bumper for fresh challenge!
-      if (worldIdx >= 1 && stage !== 6) {
-        bumpers.push({ x: rx(0.5), y: ry(0.72), r: 13, static: true });
+      // World 2 & 3 add extra bumper/boost safely away from walls & each other!
+      if (worldIdx >= 1 && stage !== 6 && stage !== 3 && stage !== 8) {
+        bumpers.push({ x: rx(stage % 2 === 0 ? 0.34 : 0.66), y: ry(0.74), r: 13, static: true });
       }
-      if (worldIdx >= 2 && boosts.length === 0) {
-        boosts.push({ x: rx(0.44), y: ry(0.68), w: 42, h: 42, dirY: -1 });
+      if (worldIdx >= 2 && boosts.length === 0 && stage !== 3 && stage !== 8) {
+        boosts.push({ x: rx(stage % 2 === 0 ? 0.68 : 0.22), y: ry(0.68), w: 38, h: 42, dirY: -1 });
       }
     }
 
+    let rollTime = 0;
     function buildLevel() {
-      fx.clear(); strokes = 0; score = 0; bonusStars = 0; trail = []; dragging = false;
+      fx.clear(); strokes = 0; score = 0; bonusStars = 0; trail = []; dragging = false; rollTime = 0;
       buildCourse(level);
       api.onScore(0);
       api.onGoal(`${world.name} — البار ${par} (${level}/30)`);
@@ -114,6 +115,7 @@
       elapsed += dt; fx.update(dt);
       moving.forEach(m => { m.x = m.baseX + Math.sin(elapsed * m.speed) * m.amp; });
       portals.forEach(p => { if (p.cd > 0) p.cd -= dt; });
+      if (!isStopped()) rollTime += dt; else rollTime = 0;
 
       const steps = 5, sdt = dt / steps, pad = 16;
       for (let s = 0; s < steps; s++) {
@@ -129,15 +131,17 @@
           if (Phys.resolveCircleCircle(ball, bp, 1.18)) { SFX.rim(); haptic(10); fx.burst(bp.x, bp.y, '#fbbf24', 8, 120); fx.ring(bp.x, bp.y, '#fbbf24', 36); }
         });
 
-        // Speed boost pads
-        boosts.forEach(bp => {
-          if (ball.x > bp.x && ball.x < bp.x + bp.w && ball.y > bp.y && ball.y < bp.y + bp.h) {
-            ball.vy += bp.dirY * 420 * sdt;
-          }
-        });
+        // Speed boost pads (only boost while rolling actively, capped to prevent infinite loops)
+        if (rollTime < 5.5) {
+          boosts.forEach(bp => {
+            if (ball.x > bp.x && ball.x < bp.x + bp.w && ball.y > bp.y && ball.y < bp.y + bp.h) {
+              ball.vy += bp.dirY * 420 * sdt;
+            }
+          });
+        }
 
-        let fric = world.fric;
-        sands.forEach(sn => { if (ball.x > sn.x && ball.x < sn.x + sn.w && ball.y > sn.y && ball.y < sn.y + sn.h) fric = 0.915; });
+        let fric = rollTime > 5.5 ? 0.88 : world.fric;
+        sands.forEach(sn => { if (ball.x > sn.x && sn.x + sn.w > ball.x && ball.y > sn.y && ball.y < sn.y + sn.h) fric = 0.915; });
         const d = Math.pow(fric, sdt * 60);
         ball.vx *= d; ball.vy *= d;
         if (Math.hypot(ball.vx, ball.vy) < 7) { ball.vx = 0; ball.vy = 0; }
@@ -286,7 +290,7 @@
 
     frame.addEventListener('pointerdown', onD);
     window.addEventListener('pointermove', onM);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     buildLevel();
 
     return {
@@ -294,7 +298,7 @@
       pause() { paused = true; cancelAnimationFrame(raf); overlay.show({ title: 'إيقاف مؤقت', buttonText: 'كمّل اللعب', onAction: () => this.resume() }); },
       resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); raf = requestAnimationFrame(loop); },
       onThemeChange: draw,
-      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); }
+      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU); }
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

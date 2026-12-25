@@ -187,7 +187,7 @@
           fx.burst(b.x, b.y, '#fbbf24', 6, 100, 0);
           if (boss.hp <= 0) {
             score += 250;
-            SFX.boom(); haptic(32); fx.shake(14); fx.flash(0.32); fx.freeze(0.05);
+            SFX.explode(); haptic(32); fx.shake(14); fx.flash(0.32); fx.freeze(0.05);
             fx.burst(boss.x, boss.y, '#fb923c', 36, 220, 0);
             fx.ring(boss.x, boss.y, '#fde047', 130);
             fx.popup(boss.x, boss.y, '💥 تحطيم الزعيم +250!', '#fde047', 18);
@@ -505,7 +505,7 @@
 
     frame.addEventListener('pointerdown', onD);
     window.addEventListener('pointermove', onM);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     window.addEventListener('keydown', onKD);
     window.addEventListener('keyup', onKU);
     buildLevel();
@@ -519,7 +519,7 @@
         running = false; cancelAnimationFrame(raf);
         frame.removeEventListener('pointerdown', onD);
         window.removeEventListener('pointermove', onM);
-        window.removeEventListener('pointerup', onU);
+        window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU);
         window.removeEventListener('keydown', onKD);
         window.removeEventListener('keyup', onKU);
       }

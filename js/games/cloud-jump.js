@@ -213,7 +213,7 @@
             st.alive = false;
             if (hero.jetT <= 0) hero.vy = -world.jumpV * 1.15;
             score += 75; api.onScore(score);
-            SFX.boom(); haptic(14);
+            SFX.explode(); haptic(14);
             fx.burst(st.x, st.y - camY, '#94a3b8', 16, 150);
             fx.popup(st.x, st.y - camY - 14, '+75 💥', '#fde047', 15);
           } else {
@@ -404,7 +404,7 @@
 
     frame.addEventListener('pointerdown', onD);
     window.addEventListener('pointermove', onM);
-    window.addEventListener('pointerup', onU);
+    window.addEventListener('pointerup', onU); window.addEventListener('pointercancel', onU);
     window.addEventListener('keydown', onKD);
     window.addEventListener('keyup', onKU);
     buildLevel();
@@ -414,7 +414,7 @@
       pause() { paused = true; cancelAnimationFrame(raf); overlay.show({ title: 'إيقاف مؤقت', buttonText: 'كمّل القفز', onAction: () => this.resume() }); },
       resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); raf = requestAnimationFrame(loop); },
       onThemeChange: draw,
-      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); }
+      destroy() { running = false; cancelAnimationFrame(raf); frame.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); window.removeEventListener('pointercancel', onU); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); }
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);
