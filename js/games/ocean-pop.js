@@ -66,7 +66,7 @@
     let grid = []; // grid[row][col] = null | { colIdx, special }
     let score = 0, shotsLeft = 24, totalShots = 24;
     let curColor = 0, nextColor = 1, curSpecial = null;
-    let rainbowLeft = 2, bombLeft = 1;
+    let pearlLeft = 2, bombLeft = 1;
     let aimAngle = -Math.PI / 2, aiming = false;
     let flying = null, falling = [];
 
@@ -115,10 +115,10 @@
         <button type="button" data-op="swap" class="btn-tactile h-11 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center gap-1.5 text-xs font-extrabold text-[var(--foreground)]">
           <span>🔄</span><span>تبديل</span>
         </button>
-        <button type="button" data-op="rainbow" ${rainbowLeft <= 0 ? 'disabled' : ''} class="btn-tactile h-11 rounded-xl border flex items-center justify-center gap-1 text-xs font-extrabold ${
-          curSpecial === 'rainbow' ? 'bg-sky-500 text-white border-sky-300' : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]'
-        } ${rainbowLeft <= 0 ? 'opacity-45' : ''}">
-          <span>🌈</span><span>قوس (${rainbowLeft})</span>
+        <button type="button" data-op="pearl" ${pearlLeft <= 0 ? 'disabled' : ''} class="btn-tactile h-11 rounded-xl border flex items-center justify-center gap-1 text-xs font-extrabold ${
+          curSpecial === 'pearl' ? 'bg-amber-500 text-white border-amber-300' : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]'
+        } ${pearlLeft <= 0 ? 'opacity-45' : ''}">
+          <span>★</span><span>لؤلؤة (${pearlLeft})</span>
         </button>
         <button type="button" data-op="bomb" ${bombLeft <= 0 ? 'disabled' : ''} class="btn-tactile h-11 rounded-xl border flex items-center justify-center gap-1 text-xs font-extrabold ${
           curSpecial === 'bomb' ? 'bg-rose-500 text-white border-rose-300' : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]'
@@ -132,10 +132,10 @@
         const tmp = curColor; curColor = nextColor; nextColor = tmp;
         curSpecial = null; renderBar();
       };
-      bar.querySelector('[data-op="rainbow"]').onclick = () => {
-        if (!running || paused || flying || rainbowLeft <= 0) return;
+      bar.querySelector('[data-op="pearl"]').onclick = () => {
+        if (!running || paused || flying || pearlLeft <= 0) return;
         SFX.tap(); haptic(8);
-        curSpecial = curSpecial === 'rainbow' ? null : 'rainbow'; renderBar();
+        curSpecial = curSpecial === 'pearl' ? null : 'pearl'; renderBar();
       };
       bar.querySelector('[data-op="bomb"]').onclick = () => {
         if (!running || paused || flying || bombLeft <= 0) return;
@@ -148,7 +148,7 @@
       fx.clear();
       score = 0; flying = null; falling = [];
       curSpecial = null;
-      rainbowLeft = worldIdx >= 1 ? 2 : 1;
+      pearlLeft = worldIdx >= 1 ? 2 : 1;
       bombLeft = worldIdx === 2 ? 2 : 1;
 
       const initRows = Math.min(7, 4 + Math.floor(subLvl / 3) + (worldIdx > 0 ? 1 : 0));
@@ -220,7 +220,7 @@
         }
         score += popped * 30 + 50;
         fx.popup(pos.x, pos.y - 12, `💣 انفجار! +${popped * 30 + 50}`, '#fda4af', 16);
-      } else if (b.special === 'rainbow') {
+      } else if (b.special === 'pearl') {
         // Match every color adjacent to landing spot!
         const adjColors = new Set();
         for (const [nr, nc] of neighbors(bestR, bestC)) {
@@ -254,7 +254,7 @@
           grid[pr][pc] = null; popped++;
         });
         score += popped * 35 + 40;
-        fx.popup(pos.x, pos.y - 12, `🌈 سحر الألوان! +${popped * 35 + 40}`, '#fde047', 16);
+        fx.popup(pos.x, pos.y - 12, `★ اللؤلؤة الذهبية! +${popped * 35 + 40}`, '#fde047', 16);
       } else {
         grid[bestR][bestC] = { colIdx: b.colIdx };
         // Flood-fill matching group
@@ -414,14 +414,13 @@
     }
 
     function drawBubble(x, y, r, colIdx, special) {
-      if (special === 'rainbow') {
-        const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 2, x, y, r);
-        g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#fde047'); g.addColorStop(0.68, '#38bdf8'); g.addColorStop(1, '#c084fc');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
-        ctx.font = '900 13px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('🌈', x, y + 1);
+      if (special === 'pearl') {
+        Draw.glossySphere(ctx, x, y, r, '#ffffff', '#fbbf24', '#92400e', false);
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(x, y, r - 1, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#78350f';
+        ctx.font = '900 14px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('★', x, y + 1);
       } else if (special === 'bomb') {
         Draw.glossySphere(ctx, x, y, r, '#94a3b8', '#334155', '#0f172a', false);
         ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r - 1, 0, Math.PI * 2); ctx.stroke();
@@ -550,7 +549,7 @@
       if (flying || shotsLeft <= 0) return;
       const spd = 620;
       const sp = curSpecial;
-      if (sp === 'rainbow') rainbowLeft--;
+      if (sp === 'pearl') pearlLeft--;
       if (sp === 'bomb') bombLeft--;
       flying = {
         x: SHOOTER_X, y: SHOOTER_Y,
