@@ -434,17 +434,21 @@
       bg.addColorStop(0.55, temple.bg[1]);
       bg.addColorStop(1, temple.bg[2]);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      Draw.godRays(ctx, W, H, elapsed, 'rgba(255,245,210,0.055)', 3);
 
-      // Temple architectural arches in background
+      // Temple architectural arches & glowing crystal sconces in background
       ctx.strokeStyle = temple.arch; ctx.lineWidth = 2;
       for (let i = 0; i < 3; i++) {
-        ctx.beginPath(); ctx.arc(W * (0.2 + i * 0.3), H * 0.45, 58, Math.PI, 0); ctx.stroke();
+        const ax = W * (0.2 + i * 0.3);
+        ctx.beginPath(); ctx.arc(ax, H * 0.45, 58, Math.PI, 0); ctx.stroke();
+        Draw.ambientGlow(ctx, ax, H * 0.45 - 56, 26, temple.paddle[0], 0.24);
       }
 
       // Faceted Gemstone Bricks
       bricks.forEach(br => {
         if (!br.alive) return;
         if (br.tnt) {
+          Draw.ambientGlow(ctx, br.x + br.w / 2, br.y + br.h / 2, 18, '#f97316', 0.32);
           ctx.fillStyle = '#dc2626';
           ctx.beginPath(); ctx.roundRect(br.x, br.y, br.w, br.h, 4); ctx.fill();
           ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -457,9 +461,17 @@
         g.addColorStop(0, hi); g.addColorStop(0.45, mid); g.addColorStop(1, lo);
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.roundRect(br.x, br.y, br.w, br.h, 4); ctx.fill();
+        // Cut-jewel diagonal upper-left facet shine
+        ctx.fillStyle = 'rgba(255,255,255,0.24)';
+        ctx.beginPath();
+        ctx.moveTo(br.x + 2, br.y + 2);
+        ctx.lineTo(br.x + br.w * 0.62, br.y + 2);
+        ctx.lineTo(br.x + br.w * 0.32, br.y + br.h * 0.56);
+        ctx.lineTo(br.x + 2, br.y + br.h * 0.72);
+        ctx.closePath(); ctx.fill();
         // Faceted inner highlight bevel
         ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1;
-        ctx.strokeRect(br.x + 2, br.y + 2, br.w - 4, br.h - 4);
+        ctx.strokeRect(br.x + 2, br.y + 2, Math.max(1, br.w - 4), Math.max(1, br.h - 4));
         // Armor rim or cracks if multi-HP
         if (br.maxHp > 1) {
           ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5;
@@ -477,24 +489,21 @@
 
       // Crystal Guardian Boss Core
       if (boss && boss.alive) {
+        Draw.ambientGlow(ctx, boss.x, boss.y, boss.r * 1.9, '#fbbf24', 0.42);
         ctx.save();
         ctx.translate(boss.x, boss.y);
-        ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 16;
         Draw.glossySphere(ctx, 0, 0, boss.r, '#fef08a', '#f59e0b', '#92400e', false);
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#fff'; ctx.font = '900 15px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('👑', 0, 1);
         ctx.restore();
         const bw = 54, bx = boss.x - bw / 2, by = boss.y - boss.r - 12;
-        ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.roundRect(bx, by, bw, 5, 3); ctx.fill();
-        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.roundRect(bx, by, bw * (boss.hp / boss.maxHp), 5, 3); ctx.fill();
+        Draw.hudBar(ctx, bx, by, bw, 6, boss.hp / Math.max(1, boss.maxHp), '#f59e0b', '#fde047');
       }
 
       // Lasers
       lasers.forEach(lz => {
-        ctx.shadowColor = '#fde047'; ctx.shadowBlur = 8;
+        Draw.ambientGlow(ctx, lz.x, lz.y - 4, 12, '#fde047', 0.5);
         ctx.fillStyle = '#fef08a'; ctx.fillRect(lz.x - 1.5, lz.y - 10, 3, 12);
-        ctx.shadowBlur = 0;
       });
 
       // Powerup Capsules
@@ -505,6 +514,7 @@
           wide:  { bg: '#16a34a', txt: '↔' },
           laser: { bg: '#ca8a04', txt: '⚡' }
         }[cap.type];
+        Draw.ambientGlow(ctx, cap.x, cap.y, 18, meta.bg, 0.36);
         ctx.fillStyle = meta.bg;
         ctx.beginPath(); ctx.roundRect(cap.x - 14, cap.y - 9, 28, 18, 9); ctx.fill();
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
@@ -512,7 +522,9 @@
         ctx.fillText(meta.txt, cap.x, cap.y + 0.5);
       });
 
-      // Metallic Energy Paddle
+      // Metallic Energy Paddle with thruster glows
+      Draw.ambientGlow(ctx, paddle.x - paddle.w / 2 + 4, paddle.y + 4, 14, temple.paddle[0], 0.42);
+      Draw.ambientGlow(ctx, paddle.x + paddle.w / 2 - 4, paddle.y + 4, 14, temple.paddle[0], 0.42);
       const pg = ctx.createLinearGradient(paddle.x - paddle.w / 2, paddle.y, paddle.x + paddle.w / 2, paddle.y);
       pg.addColorStop(0, temple.paddle[1]); pg.addColorStop(0.5, temple.paddle[0]); pg.addColorStop(1, temple.paddle[1]);
       ctx.fillStyle = pg;
@@ -536,24 +548,26 @@
         b.trail.forEach((tr, idx) => {
           const f = (idx + 1) / b.trail.length;
           ctx.fillStyle = fireT > 0 ? `rgba(249, 115, 22, ${f * 0.55})` : `rgba(56, 189, 248, ${f * 0.35})`;
-          ctx.beginPath(); ctx.arc(tr.x, tr.y, b.r * f * 0.85, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(tr.x, tr.y, Math.max(0.5, b.r * f * 0.85), 0, Math.PI * 2); ctx.fill();
         });
         if (fireT > 0) {
-          ctx.shadowColor = '#f97316'; ctx.shadowBlur = 14;
+          Draw.ambientGlow(ctx, b.x, b.y, b.r * 2.6, '#f97316', 0.52);
           Draw.glossySphere(ctx, b.x, b.y, b.r + 1, '#fef08a', '#f97316', '#9a3412', false);
-          ctx.shadowBlur = 0;
         } else {
+          Draw.ambientGlow(ctx, b.x, b.y, b.r * 2.1, '#38bdf8', 0.32);
           Draw.glossySphere(ctx, b.x, b.y, b.r, '#ffffff', '#38bdf8', '#0369a1', false);
         }
       });
 
       // Top HUD
       const remBricks = bricks.filter(b => b.alive).length;
+      Draw.hudPill(ctx, 8, 5, 108, 20);
+      Draw.hudPill(ctx, W - 64, 5, 56, 20);
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#e0f2fe'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`الجواهر: ${remBricks}${fireT > 0 ? ' · 🔥' : ''}${laserT > 0 ? ' · ⚡' : ''}`, 12, 20);
+      ctx.fillText(`الجواهر: ${remBricks}${fireT > 0 ? ' · 🔥' : ''}${laserT > 0 ? ' · ⚡' : ''}`, 14, 19);
       ctx.textAlign = 'right'; ctx.fillStyle = '#fb7185';
-      ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)), W - 12, 20);
+      ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)), W - 14, 19);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

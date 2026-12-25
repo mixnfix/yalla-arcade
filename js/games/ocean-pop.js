@@ -415,23 +415,27 @@
 
     function drawBubble(x, y, r, colIdx, special) {
       if (special === 'pearl') {
+        Draw.ambientGlow(ctx, x, y, r * 1.85, '#fbbf24', 0.42);
         Draw.glossySphere(ctx, x, y, r, '#ffffff', '#fbbf24', '#92400e', false);
         ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.arc(x, y, r - 1, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - 1), 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#78350f';
         ctx.font = '900 14px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('★', x, y + 1);
       } else if (special === 'bomb') {
+        Draw.ambientGlow(ctx, x, y, r * 1.8, '#fb7185', 0.36);
         Draw.glossySphere(ctx, x, y, r, '#94a3b8', '#334155', '#0f172a', false);
-        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r - 1, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - 1), 0, Math.PI * 2); ctx.stroke();
         ctx.font = '900 13px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('💣', x, y + 1);
       } else {
         const c = COLORS[colIdx % COLORS.length];
         Draw.glossySphere(ctx, x, y, r, c.hi, c.mid, c.lo, false);
-        // Subtle soap-bubble rim sheen
-        ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(x, y, r - 1.5, -2.5, -0.7); ctx.stroke();
+        // Subtle iridescent soap-bubble rim sheen
+        ctx.strokeStyle = 'rgba(255,255,255,0.38)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - 1.5), -2.5, -0.7); ctx.stroke();
+        ctx.strokeStyle = 'rgba(186,230,253,0.35)'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(x, y, Math.max(1, r - 2.2), 0.35, 1.35); ctx.stroke();
       }
     }
 
@@ -458,6 +462,7 @@
       bg.addColorStop(0.8, world.bg[2]);
       bg.addColorStop(1, world.bg[3]);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      Draw.godRays(ctx, W, H, elapsed, 'rgba(186,230,253,0.065)', 3);
 
       // Sunbeams
       for (let i = 0; i < 4; i++) {
@@ -493,7 +498,16 @@
       // Aiming laser preview
       if (!flying && aiming) drawAimGuide();
 
+      // Swaying coral & seaweed silhouettes flanking the cannon
+      [28, 48, W - 48, W - 28].forEach((sx, i) => {
+        const sway = Math.sin(elapsed * 2 + i * 1.3) * 6;
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(16,185,129,0.4)' : 'rgba(244,63,94,0.34)';
+        ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(sx, H); ctx.quadraticCurveTo(sx + sway, H - 24, sx - sway * 0.5, H - 44 - (i % 2) * 10); ctx.stroke();
+      });
+
       // Ornate Pearl Cannon
+      Draw.ambientGlow(ctx, SHOOTER_X, SHOOTER_Y, 34, '#38bdf8', 0.28);
       ctx.save();
       ctx.translate(SHOOTER_X, SHOOTER_Y);
       ctx.rotate(aimAngle + Math.PI / 2);
@@ -501,8 +515,10 @@
       cg.addColorStop(0, '#92400e'); cg.addColorStop(0.5, '#fde047'); cg.addColorStop(1, '#92400e');
       ctx.fillStyle = cg;
       ctx.beginPath(); ctx.roundRect(-11, -34, 22, 34, 6); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.restore();
       ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(SHOOTER_X, SHOOTER_Y + 6, 24, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(SHOOTER_X, SHOOTER_Y + 6, 24, Math.PI, 0); ctx.stroke();
 
       // Current loaded bubble & next preview bubble
       if (!flying) drawBubble(SHOOTER_X, SHOOTER_Y, R - 1, curColor, curSpecial);
@@ -512,11 +528,13 @@
       if (flying) drawBubble(flying.x, flying.y, R - 1, flying.colIdx, flying.special);
 
       // HUD
+      Draw.hudPill(ctx, 8, 4, 126, 20);
+      Draw.hudPill(ctx, W - 78, 4, 70, 20);
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#e0f2fe'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`الفقاعات المتبقية: ${countRemaining()}`, 12, 18);
+      ctx.fillText(`الفقاعات المتبقية: ${countRemaining()}`, 14, 18);
       ctx.textAlign = 'right'; ctx.fillStyle = '#fde047';
-      ctx.fillText(`الطلقات: ${shotsLeft}`, W - 12, 18);
+      ctx.fillText(`الطلقات: ${shotsLeft}`, W - 14, 18);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

@@ -269,6 +269,27 @@
       sky.addColorStop(0.82, kingdom.sky[2]); sky.addColorStop(1, kingdom.sky[3]);
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, GROUND_Y);
 
+      // Celestial centerpiece (sunset sun / icy moon / volcano glow plume)
+      if (level <= 10) {
+        Draw.ambientGlow(ctx, W * 0.28, GROUND_Y - 110, 95, '#fbbf24', 0.36);
+        Draw.glossySphere(ctx, W * 0.28, GROUND_Y - 110, 26, '#fef9c3', '#fbbf24', '#ea580c', false);
+      } else if (level <= 20) {
+        Draw.ambientGlow(ctx, W * 0.26, 78, 72, '#bae6fd', 0.34);
+        Draw.glossySphere(ctx, W * 0.26, 78, 22, '#f8fafc', '#bae6fd', '#38bdf8', false);
+      } else {
+        Draw.ambientGlow(ctx, W * 0.72, GROUND_Y - 72, 120, '#f97316', 0.36);
+        Draw.ambientGlow(ctx, W * 0.72, GROUND_Y - 96, 70, '#ef4444', 0.28);
+      }
+
+      // Far castle silhouette layer behind mountains
+      ctx.fillStyle = 'rgba(15,23,42,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(W * 0.08, GROUND_Y);
+      ctx.lineTo(W * 0.08, GROUND_Y - 95); ctx.lineTo(W * 0.11, GROUND_Y - 118); ctx.lineTo(W * 0.14, GROUND_Y - 95);
+      ctx.lineTo(W * 0.19, GROUND_Y - 95); ctx.lineTo(W * 0.19, GROUND_Y - 112); ctx.lineTo(W * 0.23, GROUND_Y - 112);
+      ctx.lineTo(W * 0.23, GROUND_Y - 82); ctx.lineTo(W * 0.31, GROUND_Y - 82); ctx.lineTo(W * 0.31, GROUND_Y);
+      ctx.closePath(); ctx.fill();
+
       // Ambient snow / embers for Kingdoms 2 & 3
       if (level > 10) {
         weather.forEach(p => {
@@ -287,6 +308,23 @@
       gr.addColorStop(0, kingdom.grass[0]); gr.addColorStop(0.25, kingdom.grass[1]); gr.addColorStop(0.35, '#473020'); gr.addColorStop(1, '#291a10');
       ctx.fillStyle = gr; ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
       ctx.fillStyle = kingdom.grass[2]; ctx.fillRect(0, GROUND_Y, W, 3);
+      // Ground edge details: grass tufts / snowdrifts / lava cracks
+      if (level <= 10) {
+        ctx.fillStyle = '#4ade80';
+        for (let gx = 16; gx < W; gx += 38) {
+          ctx.beginPath(); ctx.moveTo(gx, GROUND_Y); ctx.lineTo(gx + 3, GROUND_Y - 6); ctx.lineTo(gx + 6, GROUND_Y); ctx.fill();
+        }
+      } else if (level <= 20) {
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        for (let gx = 18; gx < W; gx += 46) {
+          ctx.beginPath(); ctx.ellipse(gx, GROUND_Y + 1, 14, 3.5, 0, Math.PI, 0); ctx.fill();
+        }
+      } else {
+        ctx.strokeStyle = 'rgba(249,115,22,0.65)'; ctx.lineWidth = 1.6;
+        for (let gx = 28; gx < W; gx += 64) {
+          ctx.beginPath(); ctx.moveTo(gx, GROUND_Y + 8); ctx.lineTo(gx + 10, GROUND_Y + 16); ctx.lineTo(gx + 22, GROUND_Y + 12); ctx.stroke();
+        }
+      }
 
       // Catapult
       ctx.strokeStyle = '#451a03'; ctx.lineWidth = 8; ctx.lineCap = 'round';
@@ -306,8 +344,10 @@
           ctx.fillStyle = `rgba(255,255,255,${0.85 - k * 0.05})`;
           ctx.beginPath(); ctx.arc(px, py, Math.max(1.8, 3.8 - k * 0.16), 0, Math.PI * 2); ctx.fill();
         }
+        if (curAmmo.id !== 'iron') Draw.ambientGlow(ctx, pullX, pullY, curAmmo.r * 2.1, curAmmo.mid, 0.36);
         Draw.glossySphere(ctx, pullX, pullY, curAmmo.r, curAmmo.light, curAmmo.mid, curAmmo.dark, false);
       } else if (balls.length === 0 && shotsLeft > 0) {
+        if (curAmmo.id !== 'iron') Draw.ambientGlow(ctx, ANCHOR.x, ANCHOR.y, curAmmo.r * 2.1, curAmmo.mid, 0.32);
         Draw.glossySphere(ctx, ANCHOR.x, ANCHOR.y, curAmmo.r, curAmmo.light, curAmmo.mid, curAmmo.dark, false);
       }
 
@@ -316,9 +356,11 @@
         if (b.type === 'ice') Draw.iceBlock(ctx, b.x, b.y, b.w, b.h);
         else if (b.type === 'stone') Draw.stoneBlock(ctx, b.x, b.y, b.w, b.h, dmg);
         else if (b.type === 'tnt') {
+          Draw.ambientGlow(ctx, b.x + b.w / 2, b.y - 3, 14, '#f97316', 0.38);
           ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 4); ctx.fill();
           ctx.fillStyle = '#334155'; ctx.fillRect(b.x, b.y + 3, b.w, 3); ctx.fillRect(b.x, b.y + b.h - 6, b.w, 3);
           ctx.fillStyle = '#fef08a'; ctx.font = '900 8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('TNT', b.x + b.w / 2, b.y + b.h / 2 + 3);
+          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(b.x + b.w / 2, b.y - 2, 2.2 + Math.sin(elapsed * 22) * 0.8, 0, Math.PI * 2); ctx.fill();
         } else Draw.woodPlank(ctx, b.x, b.y, b.w, b.h, dmg);
       });
 
@@ -327,30 +369,42 @@
         if (!g.alive) return;
         const scared = leadBall && Phys.dist(leadBall.x, leadBall.y, g.x, g.y) < 110;
         Draw.glossySphere(ctx, g.x, g.y, g.r, '#4ade80', '#16a34a', '#064e3b', false);
+        // Helmet plume
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.ellipse(g.x, g.y - g.r - 4, 3.5, 6, 0.25, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(g.x, g.y - 2, g.r + 1, Math.PI, 0); ctx.fill();
         const lx = leadBall ? Phys.clamp((leadBall.x - g.x) / 60, -1.5, 1.5) : 0;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(g.x - 4, g.y + 1, scared ? 3.5 : 2.8, 0, Math.PI * 2); ctx.arc(g.x + 4, g.y + 1, scared ? 3.5 : 2.8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath(); ctx.arc(g.x - 4 + lx, g.y + 1, 1.4, 0, Math.PI * 2); ctx.arc(g.x + 4 + lx, g.y + 1, 1.4, 0, Math.PI * 2); ctx.fill();
+        const blinking = !scared && ((elapsed + g.x * 0.02) % 3.6) > 3.46;
+        if (blinking) {
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(g.x - 6, g.y + 1); ctx.lineTo(g.x - 2, g.y + 1); ctx.moveTo(g.x + 2, g.y + 1); ctx.lineTo(g.x + 6, g.y + 1); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(g.x - 4, g.y + 1, scared ? 3.5 : 2.8, 0, Math.PI * 2); ctx.arc(g.x + 4, g.y + 1, scared ? 3.5 : 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(g.x - 4 + lx, g.y + 1, 1.4, 0, Math.PI * 2); ctx.arc(g.x + 4 + lx, g.y + 1, 1.4, 0, Math.PI * 2); ctx.fill();
+        }
       });
 
       trail.forEach(t => {
         const a = Math.max(0, t.life / 0.38);
         ctx.fillStyle = t.col; ctx.globalAlpha = a * 0.5;
-        ctx.beginPath(); ctx.arc(t.x, t.y, 7 * a, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(t.x, t.y, Math.max(0.4, 7 * a), 0, Math.PI * 2); ctx.fill();
       });
       ctx.globalAlpha = 1;
 
       balls.forEach(b => {
+        if (b.ammo.id !== 'iron') Draw.ambientGlow(ctx, b.x, b.y, b.r * 2.1, b.ammo.mid, 0.42);
         Draw.glossySphere(ctx, b.x, b.y, b.r, b.ammo.light, b.ammo.mid, b.ammo.dark, false);
       });
 
+      Draw.hudPill(ctx, 8, 8, 76, 20);
+      Draw.hudPill(ctx, W - 78, 8, 70, 20);
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'left';
-      ctx.fillText(`القذائف: ${shotsLeft}`, 12, 22);
+      ctx.fillText(`القذائف: ${shotsLeft}`, 14, 22);
       ctx.textAlign = 'right';
-      ctx.fillText(`الحراس: ${guards.filter(g => g.alive).length}`, W - 12, 22);
+      ctx.fillText(`الحراس: ${guards.filter(g => g.alive).length}`, W - 14, 22);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

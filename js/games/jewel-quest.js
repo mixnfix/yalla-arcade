@@ -370,11 +370,8 @@
 
     function drawGem(cx, cy, r, gem, special) {
       const col = GEMS[gem % GEMS.length];
+      if (special) Draw.ambientGlow(ctx, cx, cy, r * 1.9, special === 'bomb' ? '#fde047' : '#38bdf8', 0.42);
       ctx.save(); ctx.translate(cx, cy);
-      if (special) {
-        ctx.shadowColor = special === 'bomb' ? '#fde047' : '#38bdf8';
-        ctx.shadowBlur = 12;
-      }
       const g = ctx.createLinearGradient(-r, -r, r, r);
       g.addColorStop(0, col.hi); g.addColorStop(0.5, col.mid); g.addColorStop(1, col.lo);
       ctx.fillStyle = g;
@@ -396,8 +393,16 @@
         ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
       }
       ctx.closePath(); ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.48)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+      // Crisp inner cut-gem facet highlight polygon
+      ctx.fillStyle = 'rgba(255,255,255,0.34)';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.62);
+      ctx.lineTo(r * 0.42, -r * 0.14);
+      ctx.lineTo(0, r * 0.08);
+      ctx.lineTo(-r * 0.42, -r * 0.14);
+      ctx.closePath(); ctx.fill();
 
       if (special) {
         ctx.fillStyle = '#ffffff'; ctx.font = '900 13px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -411,11 +416,26 @@
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, world.bg[0]); bg.addColorStop(1, world.bg[1]);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      Draw.godRays(ctx, W, H, elapsed, 'rgba(253,224,71,0.055)', 3);
+
+      // Subtle floating golden dust sparkles
+      for (let i = 0; i < 10; i++) {
+        const dx = (i * 53 + 17) % W;
+        const dy = ((i * 71 + elapsed * (8 + (i % 3) * 4)) % H);
+        const a = 0.25 + Math.abs(Math.sin(elapsed * 2 + i)) * 0.45;
+        ctx.fillStyle = `rgba(253,224,71,${a.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(dx, dy, 1.5 + (i % 2) * 0.8, 0, Math.PI * 2); ctx.fill();
+      }
 
       // Gold-framed jewel board
-      ctx.fillStyle = 'rgba(2,6,23,0.65)';
+      ctx.fillStyle = 'rgba(2,6,23,0.68)';
       ctx.beginPath(); ctx.roundRect(OX - 6, OY - 6, BOARD_SIZE + 12, BOARD_SIZE + 12, 14); ctx.fill();
       ctx.strokeStyle = world.border; ctx.lineWidth = 2.5; ctx.stroke();
+
+      // Ornate golden corner jewels
+      [[OX - 5, OY - 5], [OX + BOARD_SIZE + 5, OY - 5], [OX - 5, OY + BOARD_SIZE + 5], [OX + BOARD_SIZE + 5, OY + BOARD_SIZE + 5]].forEach(([cx, cy]) => {
+        Draw.glossySphere(ctx, cx, cy, 4.5, '#fef08a', '#f59e0b', '#92400e', false);
+      });
 
       for (let r = 0; r < N; r++) {
         for (let c = 0; c < N; c++) {
@@ -430,6 +450,7 @@
           }
 
           if (selected && selected.r === r && selected.c === c) {
+            Draw.ambientGlow(ctx, tx + CELL / 2, ty + CELL / 2, CELL * 0.72, '#fde047', 0.36);
             ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.6;
             ctx.beginPath(); ctx.roundRect(tx + 2, ty + 2, CELL - 4, CELL - 4, 7); ctx.stroke();
           }
@@ -443,15 +464,16 @@
 
       // Top HUD
       const prog = Math.min(1, score / TARGET_SCORE);
-      ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.roundRect(12, 8, W - 24, 5, 3); ctx.fill();
-      ctx.fillStyle = prog >= 1 ? '#4ade80' : '#fde047'; ctx.beginPath(); ctx.roundRect(12, 8, (W - 24) * prog, 5, 3); ctx.fill();
+      Draw.hudBar(ctx, 12, 8, W - 24, 6, prog, prog >= 1 ? '#22c55e' : '#f59e0b', prog >= 1 ? '#86efac' : '#fde047');
+      Draw.hudPill(ctx, 10, 17, 134, 20);
+      Draw.hudPill(ctx, W - 82, 17, 72, 20);
 
       const remIce = countIce();
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#fef08a'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`الهدف: ${score}/${TARGET_SCORE}${remIce > 0 ? ` · ❄️${remIce}` : ''}`, 12, 30);
+      ctx.fillText(`الهدف: ${score}/${TARGET_SCORE}${remIce > 0 ? ` · ❄️${remIce}` : ''}`, 16, 31);
       ctx.textAlign = 'right'; ctx.fillStyle = movesLeft <= 4 ? '#fb7185' : '#e0f2fe';
-      ctx.fillText(`الحركات: ${movesLeft}`, W - 12, 30);
+      ctx.fillText(`الحركات: ${movesLeft}`, W - 16, 31);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

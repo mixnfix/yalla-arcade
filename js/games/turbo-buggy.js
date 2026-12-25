@@ -343,33 +343,58 @@
       sky.addColorStop(1, world.sky[3]);
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
 
+      // Far atmospheric parallax ridge
+      const farPar = (camX * 0.06) % 260;
+      ctx.fillStyle = world.moon ? 'rgba(79,70,229,0.16)' : (world.snow ? 'rgba(30,58,138,0.22)' : 'rgba(154,52,18,0.22)');
+      for (let i = -1; i < 4; i++) {
+        const fx = i * 260 - farPar;
+        ctx.beginPath(); ctx.moveTo(fx, H * 0.72); ctx.lineTo(fx + 130, H * 0.48); ctx.lineTo(fx + 260, H * 0.72); ctx.closePath(); ctx.fill();
+      }
+
       if (world.moon) {
         skyStars.forEach(s => {
           ctx.fillStyle = 'rgba(224,242,254,0.85)';
           ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
         });
         // Glowing Blue Earth in Moon sky
+        Draw.ambientGlow(ctx, W * 0.80, 62, 54, '#38bdf8', 0.34);
         Draw.glossySphere(ctx, W * 0.80, 62, 24, '#7dd3fc', '#0284c7', '#0c4a6e', false);
+        // Subtle lunar craters on midground
+        const cPar = (camX * 0.14) % 220;
+        ctx.fillStyle = 'rgba(148,163,184,0.2)';
+        for (let i = -1; i < 4; i++) {
+          const cx = i * 220 - cPar;
+          ctx.beginPath(); ctx.ellipse(cx + 80, H * 0.66, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx + 160, H * 0.63, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+        }
       } else if (!world.snow) {
-        // Warm desert sun & distant Egyptian pyramids silhouette
+        // Warm desert sun & sunlit Egyptian pyramids
+        Draw.ambientGlow(ctx, W * 0.78, 72, 90, '#fde047', 0.35);
         const sun = ctx.createRadialGradient(W * 0.78, 72, 6, W * 0.78, 72, 72);
         sun.addColorStop(0, '#fef9c3'); sun.addColorStop(0.4, 'rgba(253,224,71,0.45)'); sun.addColorStop(1, 'rgba(253,224,71,0)');
         ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H * 0.6);
 
         const par = (camX * 0.14) % 240;
-        ctx.fillStyle = 'rgba(120, 53, 15, 0.42)';
         for (let i = -1; i < 4; i++) {
           const px = i * 240 - par;
+          ctx.fillStyle = 'rgba(120, 53, 15, 0.45)';
           ctx.beginPath(); ctx.moveTo(px + 20, H * 0.72); ctx.lineTo(px + 90, H * 0.42); ctx.lineTo(px + 160, H * 0.72); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+          ctx.beginPath(); ctx.moveTo(px + 90, H * 0.42); ctx.lineTo(px + 160, H * 0.72); ctx.lineTo(px + 106, H * 0.72); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(120, 53, 15, 0.42)';
           ctx.beginPath(); ctx.moveTo(px + 115, H * 0.72); ctx.lineTo(px + 165, H * 0.50); ctx.lineTo(px + 215, H * 0.72); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.24)';
+          ctx.beginPath(); ctx.moveTo(px + 165, H * 0.50); ctx.lineTo(px + 215, H * 0.72); ctx.lineTo(px + 178, H * 0.72); ctx.closePath(); ctx.fill();
         }
       } else {
-        // Snowy Alpine peaks
+        // Snowy Alpine peaks with snow caps
         const par = (camX * 0.14) % 220;
-        ctx.fillStyle = 'rgba(30, 58, 138, 0.35)';
         for (let i = -1; i < 4; i++) {
           const px = i * 220 - par;
+          ctx.fillStyle = 'rgba(30, 58, 138, 0.38)';
           ctx.beginPath(); ctx.moveTo(px, H * 0.72); ctx.lineTo(px + 110, H * 0.32); ctx.lineTo(px + 220, H * 0.72); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(241, 245, 249, 0.52)';
+          ctx.beginPath(); ctx.moveTo(px + 110, H * 0.32); ctx.lineTo(px + 142, H * 0.43); ctx.lineTo(px + 118, H * 0.40); ctx.lineTo(px + 96, H * 0.45); ctx.lineTo(px + 78, H * 0.43); ctx.closePath(); ctx.fill();
         }
       }
     }
@@ -389,6 +414,16 @@
       ctx.closePath();
       ctx.fill();
 
+      // Darker subsurface soil band for grounded 2.5D depth
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      for (let sx = -4; sx <= W + 12; sx += 8) {
+        const y = terrainY(camX + sx) + 8;
+        if (sx === -4) ctx.moveTo(sx, y); else ctx.lineTo(sx, y);
+      }
+      ctx.stroke();
+
       // Highlight crust top rim
       ctx.strokeStyle = world.surface;
       ctx.lineWidth = 4;
@@ -403,6 +438,7 @@
       const fxX = TRACK_LEN - camX;
       if (fxX > -40 && fxX < W + 40) {
         const fy = terrainY(TRACK_LEN);
+        Draw.ambientGlow(ctx, fxX + 18, fy - 56, 48, '#fde047', 0.28);
         ctx.fillStyle = '#e2e8f0'; ctx.fillRect(fxX - 3, fy - 78, 6, 78);
         for (let r = 0; r < 3; r++) {
           for (let c = 0; c < 4; c++) {
@@ -418,8 +454,17 @@
       ctx.translate(x, y); ctx.rotate(rot);
       ctx.fillStyle = '#111827';
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#374151'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(0, 0, r - 2, 0, Math.PI * 2); ctx.stroke();
+      // Rubber tire tread notches
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.2;
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (r - 2), Math.sin(a) * (r - 2));
+        ctx.lineTo(Math.cos(a) * (r + 0.8), Math.sin(a) * (r + 0.8));
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#374151'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, r - 2.2, 0, Math.PI * 2); ctx.stroke();
       // Gold rim + spokes
       ctx.fillStyle = '#fbbf24';
       ctx.beginPath(); ctx.arc(0, 0, r * 0.48, 0, Math.PI * 2); ctx.fill();
@@ -439,6 +484,13 @@
       const rY = 16 - car.rearComp * 0.55;
       const fY = 16 - car.frontComp * 0.55;
 
+      // Forward headlight light cone
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(254,240,138,0.18)';
+      ctx.beginPath(); ctx.moveTo(26, -2); ctx.lineTo(94, -22); ctx.lineTo(94, 16); ctx.closePath(); ctx.fill();
+      ctx.restore();
+
       // Suspension struts / coil springs
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(-20, 2); ctx.lineTo(-24, rY); ctx.moveTo(20, 2); ctx.lineTo(24, fY); ctx.stroke();
@@ -446,6 +498,7 @@
       // Turbo flame
       if (boostT > 0 || (gas || keys.right)) {
         const flLen = boostT > 0 ? 24 + Math.random() * 10 : 10 + Math.random() * 6;
+        Draw.ambientGlow(ctx, -32, 0, boostT > 0 ? 24 : 14, boostT > 0 ? '#38bdf8' : '#f97316', 0.45);
         ctx.fillStyle = boostT > 0 ? '#38bdf8' : '#f97316';
         ctx.beginPath(); ctx.moveTo(-28, 0); ctx.lineTo(-28 - flLen, -3); ctx.lineTo(-28 - flLen * 0.6, 4); ctx.closePath(); ctx.fill();
       }
@@ -467,6 +520,7 @@
       ctx.beginPath(); ctx.roundRect(1, -18, 6.5, 4.5, 2); ctx.fill();
 
       // Headlight
+      Draw.ambientGlow(ctx, 26, -2, 10, '#fef08a', 0.55);
       ctx.fillStyle = '#fef08a';
       ctx.beginPath(); ctx.arc(26, -2, 3.2, 0, Math.PI * 2); ctx.fill();
 
@@ -486,6 +540,7 @@
       boosts.forEach(b => {
         const sx = b.x - camX;
         if (sx < -30 || sx > W + 30) return;
+        if (!b.used) Draw.ambientGlow(ctx, sx, b.y - 4, 24, '#38bdf8', 0.36);
         ctx.fillStyle = b.used ? 'rgba(56,189,248,0.28)' : '#38bdf8';
         ctx.beginPath(); ctx.roundRect(sx - 18, b.y - 6, 36, 7, 3); ctx.fill();
         ctx.fillStyle = '#e0f2fe'; ctx.font = '900 11px Tajawal, system-ui'; ctx.textAlign = 'center';
@@ -498,6 +553,7 @@
         const sx = c.x - camX;
         if (sx < -20 || sx > W + 20) return;
         const bob = Math.sin(elapsed * 5 + c.x * 0.04) * 3;
+        Draw.ambientGlow(ctx, sx, c.y + bob, 16, '#fbbf24', 0.28);
         Draw.glossySphere(ctx, sx, c.y + bob, 9.5, '#fef08a', '#f59e0b', '#92400e', false);
         ctx.fillStyle = '#78350f'; ctx.font = '900 10px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('★', sx, c.y + bob + 0.5);
@@ -508,6 +564,7 @@
         if (f.got) return;
         const sx = f.x - camX;
         if (sx < -24 || sx > W + 24) return;
+        Draw.ambientGlow(ctx, sx, f.y, 18, '#fb7185', 0.28);
         ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.roundRect(sx - 10, f.y - 12, 20, 22, 4); ctx.fill();
         ctx.strokeStyle = '#fecaca'; ctx.lineWidth = 1.6; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.font = '900 11px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -523,17 +580,15 @@
 
       // Top HUD: Progress bar + Fuel gauge
       const prog = Phys.clamp((car.x - 80) / (TRACK_LEN - 80), 0, 1);
-      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.roundRect(12, 8, W - 24, 6, 3); ctx.fill();
-      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.roundRect(12, 8, (W - 24) * prog, 6, 3); ctx.fill();
+      Draw.hudBar(ctx, 12, 8, W - 24, 7, prog, '#0ea5e9', '#fde047');
 
       // Fuel bar
-      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.roundRect(12, 20, 108, 12, 6); ctx.fill();
-      ctx.fillStyle = fuel < 25 ? '#ef4444' : '#22c55e';
-      ctx.beginPath(); ctx.roundRect(14, 22, Math.max(0, 104 * (fuel / 100)), 8, 4); ctx.fill();
+      Draw.hudBar(ctx, 12, 20, 108, 11, fuel / 100, fuel < 25 ? '#ef4444' : '#22c55e', fuel < 25 ? '#fb7185' : '#86efac');
+      Draw.hudPill(ctx, W - 92, 18, 82, 19);
       ctx.font = '800 11px Tajawal, system-ui'; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillText('⛽', 124, 30);
       ctx.textAlign = 'right'; ctx.fillStyle = '#fef08a';
-      ctx.fillText(`★ ${coinsGot}  ·  ${Math.round(prog * 100)}%`, W - 12, 30);
+      ctx.fillText(`★ ${coinsGot} · ${Math.round(prog * 100)}%`, W - 16, 31);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

@@ -249,24 +249,28 @@
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.roundRect(-bw / 2, 0, bw, bh, 5); ctx.fill();
 
-      // Gold trim ledge
+      // Gold trim ledge & subtle balcony balustrade line
       ctx.fillStyle = '#fbbf24';
       ctx.fillRect(-bw / 2 - 2, 0, bw + 4, 4);
       ctx.fillRect(-bw / 2 - 1, bh - 3, bw + 2, 3);
+      ctx.strokeStyle = 'rgba(255,248,220,0.28)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-bw / 2 + 4, bh - 6); ctx.lineTo(bw / 2 - 4, bh - 6); ctx.stroke();
 
-      // Glowing arched palace windows
+      // Glowing arched palace windows with warm bloom
       const winCount = w > 88 ? 4 : 3;
       const gap = bw / (winCount + 0.7);
       for (let i = 0; i < winCount; i++) {
         const wx = -bw / 2 + gap * 0.85 + i * gap;
+        Draw.ambientGlow(ctx, wx, bh * 0.5, 13, world.win, 0.2);
         ctx.fillStyle = '#0f172a';
-        ctx.beginPath(); ctx.roundRect(wx - 6, 9, 12, bh - 16, [6, 6, 2, 2]); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(wx - 6, 9, 12, Math.max(4, bh - 16), [6, 6, 2, 2]); ctx.fill();
         ctx.fillStyle = world.win;
-        ctx.beginPath(); ctx.roundRect(wx - 4, 11, 8, bh - 20, [4, 4, 1, 1]); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(wx - 4, 11, 8, Math.max(3, bh - 20), [4, 4, 1, 1]); ctx.fill();
       }
 
       // Golden Crown Dome on final roof floor!
       if (isRoof) {
+        Draw.ambientGlow(ctx, 0, -bw * 0.42, bw * 0.42, '#fde047', 0.35);
         ctx.fillStyle = '#0284c7';
         ctx.beginPath(); ctx.arc(0, 0, bw * 0.34, Math.PI, 0); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5; ctx.stroke();
@@ -281,6 +285,7 @@
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, world.sky[0]); bg.addColorStop(0.55, world.sky[1]); bg.addColorStop(1, world.sky[2]);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      Draw.godRays(ctx, W, H, elapsed, 'rgba(255,248,220,0.06)', 3);
 
       if (world.stars) {
         skyStars.forEach(s => {
@@ -301,9 +306,16 @@
 
       const swayOffset = Math.sin(elapsed * 2.1) * swayAmp;
 
-      // Ground base terrace
+      // Ground base terrace & distant palace skyline silhouette
       const groundY = H - 18 - camY;
       if (groundY < H + 40) {
+        ctx.fillStyle = 'rgba(15,23,42,0.24)';
+        for (let i = 0; i < 6; i++) {
+          const sx = i * (W / 5.5) - 10;
+          const sh = 42 + (i % 3) * 26;
+          ctx.fillRect(sx, groundY - sh, 44, sh);
+          ctx.beginPath(); ctx.arc(sx + 22, groundY - sh, 20, Math.PI, 0); ctx.fill();
+        }
         ctx.fillStyle = '#1e293b'; ctx.fillRect(0, groundY, W, H - groundY + 40);
         ctx.fillStyle = '#fbbf24'; ctx.fillRect(W / 2 - 75, groundY - 4, 150, 5);
       }
@@ -316,12 +328,17 @@
         drawBlock(b.x + swayOffset * swayFrac, sy, b.w, b.palIdx, b.isRoof, b.bounce);
       });
 
-      // Swinging Sky Crane + Hanging Next Floor
+      // Swinging Sky Crane + Mechanical Pulley Wheel + Hanging Next Floor
       const hook = currentHookPos();
       const pivY = cranePivotY() - camY;
       const hy = hook.y - camY;
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.roundRect(W / 2 - 22, pivY - 26, 44, 10, 4); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(W / 2 - 14, pivY - 26, 6, 10); ctx.fillRect(W / 2 + 8, pivY - 26, 6, 10);
       ctx.strokeStyle = '#fcd34d'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(W / 2, pivY - 18); ctx.lineTo(hook.x, hy); ctx.stroke();
+      Draw.glossySphere(ctx, W / 2, pivY - 18, 7, '#fef08a', '#f59e0b', '#78350f', false);
       ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(hook.x, hy, 6, 0, Math.PI * 2); ctx.fill();
 
       if (!falling && tower.length <= TARGET_FLOORS) {
@@ -342,14 +359,15 @@
       // Top HUD
       const built = tower.length - 1;
       const prog = Math.min(1, built / TARGET_FLOORS);
-      ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.roundRect(12, 8, W - 24, 5, 3); ctx.fill();
-      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.roundRect(12, 8, (W - 24) * prog, 5, 3); ctx.fill();
+      Draw.hudBar(ctx, 12, 8, W - 24, 6, prog, '#f59e0b', '#fde047');
+      Draw.hudPill(ctx, 10, 17, 118, 19);
+      Draw.hudPill(ctx, W - 64, 17, 54, 19);
 
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#fef08a'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`الطوابق: ${built}/${TARGET_FLOORS}${combo >= 2 ? ` · 🔥×${combo}` : ''}`, 12, 28);
+      ctx.fillText(`الطوابق: ${built}/${TARGET_FLOORS}${combo >= 2 ? ` · 🔥×${combo}` : ''}`, 16, 30);
       ctx.textAlign = 'right'; ctx.fillStyle = '#fb7185';
-      ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)), W - 12, 28);
+      ctx.fillText('♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)), W - 16, 30);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

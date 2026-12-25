@@ -261,6 +261,14 @@
       const sky = ctx.createLinearGradient(0, 0, 0, H * 0.72);
       sky.addColorStop(0, range.sky[0]); sky.addColorStop(0.55, range.sky[1]); sky.addColorStop(1, range.sky[2]);
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      Draw.godRays(ctx, W, H, elapsed, 'rgba(255,248,220,0.06)', 3);
+
+      // Distant mountain ridge behind trees
+      ctx.fillStyle = 'rgba(15,23,42,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.74); ctx.lineTo(W * 0.22, H * 0.38); ctx.lineTo(W * 0.48, H * 0.56);
+      ctx.lineTo(W * 0.76, H * 0.34); ctx.lineTo(W, H * 0.54); ctx.lineTo(W, H * 0.74);
+      ctx.closePath(); ctx.fill();
 
       // Forest / Castle silhouette
       ctx.fillStyle = range.trees;
@@ -279,13 +287,18 @@
         }
       }
 
-      // Lush Turf Floor
+      // Lush Turf Floor with grass tufts
       const turfG = ctx.createLinearGradient(0, H * 0.72, 0, H);
       turfG.addColorStop(0, range.turf[0]); turfG.addColorStop(1, range.turf[1]);
       ctx.fillStyle = turfG; ctx.fillRect(0, H * 0.72, W, H * 0.28);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      for (let gx = 16; gx < W; gx += 34) {
+        ctx.beginPath(); ctx.moveTo(gx, H * 0.72); ctx.lineTo(gx + 3, H * 0.72 - 6); ctx.lineTo(gx + 6, H * 0.72); ctx.fill();
+      }
 
       // Floating Bonus Balloon
       if (balloon && balloon.alive) {
+        Draw.ambientGlow(ctx, balloon.x, balloon.y, balloon.r * 2.0, '#fb7185', 0.28);
         ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(balloon.x, balloon.y + balloon.r); ctx.lineTo(balloon.x, balloon.y + balloon.r + 22); ctx.stroke();
         Draw.glossySphere(ctx, balloon.x, balloon.y, balloon.r, '#fda4af', '#f43f5e', '#881337', false);
@@ -306,22 +319,22 @@
       const bands = [[1.0, '#f8fafc'], [0.78, '#0284c7'], [0.52, '#e11d48'], [0.24, '#facc15']];
       bands.forEach(([frac, col]) => {
         ctx.fillStyle = col;
-        ctx.beginPath(); ctx.ellipse(tx, ty, 8.5 * frac, target.r * frac, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(tx, ty, Math.max(1, 8.5 * frac), Math.max(1, target.r * frac), 0, 0, Math.PI * 2); ctx.fill();
       });
+      Draw.ambientGlow(ctx, tx, ty, target.r * 0.65, '#facc15', 0.25);
 
       // Golden Apple perched on top!
       if (apple && apple.alive) {
         const ax = tx + apple.ox, ay = ty + apple.oy;
-        ctx.shadowColor = '#facc15'; ctx.shadowBlur = 10;
+        Draw.ambientGlow(ctx, ax, ay, 22, '#facc15', 0.42);
         Draw.glossySphere(ctx, ax, ay, 9.5, '#fef9c3', '#f59e0b', '#92400e', false);
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(ax + 5, ay - 10, 5, 2.5, -0.4, 0, Math.PI * 2); ctx.fill();
       }
 
       // Stuck arrows quivering in target
       stuckArrows.forEach(sa => drawArrow(tx - 16, ty + sa.oy, sa.ang));
 
-      // Ornate Recurve Bow & Drawn String
+      // Ornate Recurve Bow & Drawn String with laminated highlight & gold tips
       const launch = dragging ? computeLaunch() : null;
       const bowAng = launch ? launch.ang : -0.18;
       const pullAmt = launch ? Phys.clamp((launch.power - 150) / 16, 4, 24) : 0;
@@ -330,8 +343,12 @@
       ctx.translate(BOW_X, BOW_Y); ctx.rotate(bowAng);
       ctx.strokeStyle = 'rgba(254, 249, 195, 0.85)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-4, -34); ctx.lineTo(-4 - pullAmt, 0); ctx.lineTo(-4, 34); ctx.stroke();
-      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.strokeStyle = '#92400e'; ctx.lineWidth = 6; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(-4, -34); ctx.quadraticCurveTo(18, 0, -4, 34); ctx.stroke();
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-3, -32); ctx.quadraticCurveTo(16, 0, -3, 32); ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(-4, -34, 3, 0, Math.PI * 2); ctx.arc(-4, 34, 3, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(6, -7); ctx.lineTo(6, 7); ctx.stroke();
       if (dragging && !arrow) drawArrow(-pullAmt + 6, 0, 0);
@@ -354,14 +371,15 @@
 
       // Top HUD
       const prog = Math.min(1, score / TARGET_SCORE);
-      ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.roundRect(12, 8, W - 24, 5, 3); ctx.fill();
-      ctx.fillStyle = prog >= 1 ? '#4ade80' : '#fde047'; ctx.beginPath(); ctx.roundRect(12, 8, (W - 24) * prog, 5, 3); ctx.fill();
+      Draw.hudBar(ctx, 12, 8, W - 24, 6, prog, prog >= 1 ? '#22c55e' : '#f59e0b', prog >= 1 ? '#86efac' : '#fde047');
+      Draw.hudPill(ctx, 10, 17, 108, 19);
+      Draw.hudPill(ctx, W - (WIND ? 124 : 78), 17, WIND ? 116 : 70, 19);
 
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#fef08a'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`الهدف: ${score}/${TARGET_SCORE}`, 12, 28);
+      ctx.fillText(`الهدف: ${score}/${TARGET_SCORE}`, 16, 30);
       ctx.textAlign = 'right'; ctx.fillStyle = '#e0f2fe';
-      ctx.fillText(`الأسهم: ${arrowsLeft}${WIND ? ` · رياح ${WIND > 0 ? '→' : '←'}` : ''}`, W - 12, 28);
+      ctx.fillText(`الأسهم: ${arrowsLeft}${WIND ? ` · رياح ${WIND > 0 ? '→' : '←'}` : ''}`, W - 16, 30);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);

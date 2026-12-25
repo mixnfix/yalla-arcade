@@ -287,21 +287,32 @@
 
       // Stadium Floodlights
       [48, W - 48].forEach(lx => {
+        Draw.ambientGlow(ctx, lx, 22, 92, stadium.beam, 0.42);
         const beam = ctx.createRadialGradient(lx, 26, 4, lx, 26, 145);
         beam.addColorStop(0, stadium.beam); beam.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = beam; ctx.fillRect(0, 0, W, 210);
         ctx.fillStyle = '#e2e8f0'; ctx.fillRect(lx - 14, 16, 28, 10);
       });
 
-      // Stadium Stands & Cheering Crowd
+      // Stadium Stands & Cheering Crowd with camera flashbulbs
       ctx.fillStyle = stadium.stands; ctx.fillRect(0, 68, W, 78);
       crowdDots.forEach((d, idx) => {
         const bounce = netRipple > 0 ? Math.abs(Math.sin(elapsed * 20 + idx)) * 5 : 0;
         ctx.fillStyle = d.col;
         ctx.globalAlpha = 0.55;
         ctx.beginPath(); ctx.arc(d.x, d.y - bounce, 2.2, 0, Math.PI * 2); ctx.fill();
+        if ((idx * 17 + Math.floor(elapsed * 6)) % 53 === 0) {
+          ctx.globalAlpha = 0.92; ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(d.x, d.y - bounce, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
       });
       ctx.globalAlpha = 1;
+
+      // Glowing LED Stadium Ad-Board Ribbon
+      const ledG = ctx.createLinearGradient(0, 140, W, 140);
+      ledG.addColorStop(0, '#0284c7'); ledG.addColorStop(0.5, '#fbbf24'); ledG.addColorStop(1, '#10b981');
+      ctx.fillStyle = ledG; ctx.fillRect(0, 140, W, 6);
+      Draw.ambientGlow(ctx, W * 0.5, 143, W * 0.45, '#fde047', 0.14);
 
       // Striped Lush Green Pitch
       const stripes = 9;
@@ -340,27 +351,26 @@
 
       // Golden Top-Corner Bonus Target (الـ 90)
       if (bonusTarget.active) {
+        Draw.ambientGlow(ctx, bonusTarget.x, bonusTarget.y, bonusTarget.r * 2.1, '#facc15', 0.36);
         ctx.save();
         ctx.translate(bonusTarget.x, bonusTarget.y);
         const pulse = 1 + Math.sin(elapsed * 5) * 0.08;
         ctx.scale(pulse, pulse);
-        ctx.shadowColor = '#facc15'; ctx.shadowBlur = 12;
         ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(0, 0, bonusTarget.r, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = 'rgba(250, 204, 21, 0.22)'; ctx.fill();
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#fef08a'; ctx.font = '900 11px Tajawal, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('★×2', 0, 1);
         ctx.restore();
       }
 
-      // Goalkeeper
+      // Goalkeeper with jersey stripe & cap
       ctx.save();
       ctx.translate(keeper.x, GOAL_Y_BOT - 24);
       ctx.rotate(keeper.dive * keeper.diveDir * 0.68);
-      // Jersey & Gloves
       ctx.fillStyle = '#14b8a6';
       ctx.beginPath(); ctx.roundRect(-12, -16, 24, 28, 7); ctx.fill();
+      ctx.fillStyle = '#0f766e'; ctx.fillRect(-3, -16, 6, 28);
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(-10, 12, 8, 13); ctx.fillRect(2, 12, 8, 13);
       // Outstretched arms + yellow gloves
@@ -368,15 +378,23 @@
       ctx.beginPath(); ctx.moveTo(-11, -10); ctx.lineTo(-24, -18); ctx.moveTo(11, -10); ctx.lineTo(24, -18); ctx.stroke();
       ctx.fillStyle = '#fde047';
       ctx.beginPath(); ctx.arc(-25, -19, 5, 0, Math.PI * 2); ctx.arc(25, -19, 5, 0, Math.PI * 2); ctx.fill();
-      // Head
+      // Head + goalkeeper cap
       Draw.glossySphere(ctx, 0, -24, 9, '#fed7aa', '#fb923c', '#9a3412', false);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(0, -27, 9, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.fillRect(-2, -27, 13, 3);
       ctx.restore();
 
-      // White Goalposts & Crossbar
-      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      // White Goalposts & Crossbar with cylindrical highlight
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 7; ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(GOAL_L, GOAL_Y_BOT); ctx.lineTo(GOAL_L, GOAL_Y_TOP);
       ctx.lineTo(GOAL_R, GOAL_Y_TOP); ctx.lineTo(GOAL_R, GOAL_Y_BOT);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(GOAL_L - 1, GOAL_Y_BOT); ctx.lineTo(GOAL_L - 1, GOAL_Y_TOP - 1);
+      ctx.lineTo(GOAL_R - 1, GOAL_Y_TOP - 1); ctx.lineTo(GOAL_R - 1, GOAL_Y_BOT);
       ctx.stroke();
     }
 
@@ -421,7 +439,7 @@
       trail.forEach(tr => {
         const a = Math.max(0, tr.life / 0.32);
         ctx.fillStyle = tr.curve ? `rgba(56, 189, 248, ${a * 0.72})` : `rgba(254, 240, 138, ${a * 0.45})`;
-        ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r * a * 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(tr.x, tr.y, Math.max(0.5, tr.r * a * 0.9), 0, Math.PI * 2); ctx.fill();
       });
 
       // Soccer Ball
@@ -433,16 +451,18 @@
         const scale = 1 - ball.z * 0.52;
         const groundY = Phys.lerp(SPOT_Y + 14, GOAL_Y_BOT + 4, ball.z);
         ctx.fillStyle = 'rgba(0,0,0,0.28)';
-        ctx.beginPath(); ctx.ellipse(ball.x, groundY, 15 * scale, 5 * scale, 0, 0, Math.PI * 2); ctx.fill();
-        drawSoccerBall(ball.x, ball.y, 17 * scale, ball.rot);
+        ctx.beginPath(); ctx.ellipse(ball.x, groundY, Math.max(1, 15 * scale), Math.max(1, 5 * scale), 0, 0, Math.PI * 2); ctx.fill();
+        drawSoccerBall(ball.x, ball.y, Math.max(2, 17 * scale), ball.rot);
       }
 
       // HUD
+      Draw.hudPill(ctx, 8, 7, 86, 20);
+      Draw.hudPill(ctx, W - (WIND ? 124 : 78), 7, WIND ? 116 : 70, 20);
       ctx.font = '800 12px Tajawal, system-ui';
       ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`الأهداف: ${goals}/${GOAL_NEEDED}`, 12, 22);
+      ctx.fillText(`الأهداف: ${goals}/${GOAL_NEEDED}`, 14, 22);
       ctx.textAlign = 'right';
-      ctx.fillText(`الركلات: ${kicksLeft}${WIND ? ` · رياح ${WIND > 0 ? '→' : '←'}` : ''}`, W - 12, 22);
+      ctx.fillText(`الركلات: ${kicksLeft}${WIND ? ` · رياح ${WIND > 0 ? '→' : '←'}` : ''}`, W - 14, 22);
 
       fx.draw(ctx, W, H);
       fx.endShake(ctx);
