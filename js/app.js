@@ -1,78 +1,127 @@
 /* =====================================================================
- * Yalla Arcade Studio — Portal Controller for 6 Handcrafted Games
+ * Yalla Arcade Studio — Kid-Friendly Worlds & 30-Level Portal Controller
  * ===================================================================== */
 (function () {
   'use strict';
 
   const { Store, SFX, getGameFactory } = window.YallaStudio;
+  const MAX_LEVELS = 30;
+  const MAX_STARS_PER_GAME = MAX_LEVELS * 3; // 90
+
+  const SECTIONS = [
+    {
+      id: 'adventure',
+      icon: '⚔️',
+      title: 'أبطال المغامرة',
+      subtitle: 'سرعة وتشويق في الغابة والفضاء!',
+      accent: 'from-rose-500 to-amber-500',
+      pillBg: 'rgba(244, 63, 94, 0.16)',
+      pillBorder: 'rgba(244, 63, 94, 0.45)',
+      pillText: '#fb7185'
+    },
+    {
+      id: 'kingdom',
+      icon: '🏰',
+      title: 'مملكة الذكاء والهدم',
+      subtitle: 'قلاع وفواكه سحرية وتحديات ذكية!',
+      accent: 'from-violet-500 to-fuchsia-500',
+      pillBg: 'rgba(139, 92, 246, 0.16)',
+      pillBorder: 'rgba(139, 92, 246, 0.45)',
+      pillText: '#c084fc'
+    },
+    {
+      id: 'sports',
+      icon: '🏆',
+      title: 'أبطال الرياضة',
+      subtitle: 'سدد نحو الهدف واجمع الكؤوس الذهبية!',
+      accent: 'from-emerald-500 to-sky-500',
+      pillBg: 'rgba(16, 185, 129, 0.16)',
+      pillBorder: 'rgba(16, 185, 129, 0.45)',
+      pillText: '#34d399'
+    }
+  ];
 
   const GAMES = [
     {
       id: 'fruit-blade',
+      section: 'adventure',
       title: 'سيف الفواكه',
-      genre: 'تقطيع فيزيائي',
+      badge: '⚔️ تقطيع سريع',
       control: 'سحب باللمس',
-      desc: 'قطّع الفواكه الطائرة بنصل السيف مع انقسام واقعي للنصفين ورشاش عصير وكومبو سريع.',
-      cover: 'assets/cover_fruit_blade.jpg'
-    },
-    {
-      id: 'castle-siege',
-      title: 'حصار القلعة',
-      genre: 'هدم وفيزياء',
-      control: 'سحب وإطلاق',
-      desc: 'أطلق قذائف مشتعلة من المنجنيق واهدم قلاع الخشب والحجر والجليد وبراميل الـ TNT.',
-      cover: 'assets/cover_castle_siege.jpg'
-    },
-    {
-      id: 'royal-drop',
-      title: 'دمج الفواكه الملكي',
-      genre: 'فيزياء ودمج',
-      control: 'سحب وإسقاط',
-      desc: 'أسقط الفواكه اللامعة داخل البرطمان الزجاجي وادمجها لتصل إلى البطيخة الذهبية.',
-      cover: 'assets/cover_royal_drop.jpg'
-    },
-    {
-      id: 'oasis-golf',
-      title: 'جولف الواحة',
-      genre: 'دقة وارتداد',
-      control: 'سحب للتصويب',
-      desc: '10 ملاعب واحة مصممة بعناية مع الرمال الذهبية والبوابات السحرية والارتدادات.',
-      cover: 'assets/cover_oasis_golf.jpg'
-    },
-    {
-      id: 'hoops-pro',
-      title: 'سلة النجوم',
-      genre: 'رمي رياضي',
-      control: 'سحب للرمي',
-      desc: 'سدد رميات ثلاثية على ملعب السطح عند الغروب مع شبكة متحركة ووضع الكرة المشتعلة.',
-      cover: 'assets/cover_hoops_pro.jpg'
+      desc: 'قطّع الفواكه الطائرة مع التوت المجمّد للوقت وبطيخة الزعيم العملاقة عبر 3 عوالم!',
+      cover: 'assets/cover_fruit_blade.jpg',
+      worlds: ['الدوجو الذهبي', 'دوجو الغروب', 'دوجو القمر']
     },
     {
       id: 'star-pilot',
+      section: 'adventure',
       title: 'طيار النجوم',
-      genre: 'أكشن فضائي',
+      badge: '🚀 رحلة الفضاء',
       control: 'سحب / أزرار',
-      desc: 'قُد مقاتلتك الفضائية بسلاسة بين الكويكبات المتكسرة واجمع الدروع والليزر المزدوج.',
-      cover: 'assets/cover_star_pilot.jpg'
+      desc: 'انطلق بمقاتلتك بين الكويكبات مع مغناطيس الكريستال والليزر المزدوج والنيزك الزعيم!',
+      cover: 'assets/cover_star_pilot.jpg',
+      worlds: ['مدار زحل', 'سديم الزمرد', 'المجرة الحمراء']
+    },
+    {
+      id: 'castle-siege',
+      section: 'kingdom',
+      title: 'حصار القلعة',
+      badge: '🏰 هدم القلاع',
+      control: 'سحب وإطلاق',
+      desc: 'اختر بين القذيفة النارية أو الثلاثية أو الحديدية واهدم 30 قلعة في 3 ممالك ساحرة!',
+      cover: 'assets/cover_castle_siege.jpg',
+      worlds: ['مملكة الغروب', 'قلعة الجليد', 'بركان التنين']
+    },
+    {
+      id: 'royal-drop',
+      section: 'kingdom',
+      title: 'دمج الفواكه الملكي',
+      badge: '🍉 ذكاء ودمج',
+      control: 'سحب وإسقاط',
+      desc: 'ادمج الفواكه اللامعة باستخدام النجمة السحرية ورجّة البرطمان لتصنع البطيخة الملكية!',
+      cover: 'assets/cover_royal_drop.jpg',
+      worlds: ['المطبخ المشمس', 'بستان الصيف', 'قصر الحلوى']
+    },
+    {
+      id: 'oasis-golf',
+      section: 'sports',
+      title: 'جولف الواحة',
+      badge: '⛳ تصويب دقيق',
+      control: 'سحب للتصويب',
+      desc: '30 ملعباً ممتعاً مع مسرّعات السرعة والنجوم الذهبية والبوابات السحرية والجليد!',
+      cover: 'assets/cover_oasis_golf.jpg',
+      worlds: ['واحة النخيل', 'وادي الجليد', 'حدائق السلاطين']
+    },
+    {
+      id: 'hoops-pro',
+      section: 'sports',
+      title: 'سلة النجوم',
+      badge: '🏀 رميات ذهبية',
+      control: 'سحب للرمي',
+      desc: 'سدد عبر الحلقة الذهبية ×2 واشعل الكرة في 3 ملاعب عالمية من الغروب حتى الاستاد الذهبي!',
+      cover: 'assets/cover_hoops_pro.jpg',
+      worlds: ['ملعب الغروب', 'ملعب النجوم', 'الاستاد الذهبي']
     }
   ];
 
   const RANKS = [
-    { min: 0, title: 'مبتدئ', color: '#94a3b8' },
-    { min: 15, title: 'هاوي', color: '#38bdf8' },
-    { min: 40, title: 'محترف', color: '#10b981' },
-    { min: 80, title: 'نجم', color: '#f59e0b' },
-    { min: 120, title: 'بطل', color: '#f97316' },
-    { min: 160, title: 'أسطورة', color: '#fbbf24' }
+    { min: 0, title: 'بطل جديد', color: '#94a3b8' },
+    { min: 30, title: 'مغامر شجاع', color: '#38bdf8' },
+    { min: 100, title: 'نجم الألعاب', color: '#10b981' },
+    { min: 220, title: 'قائد الأبطال', color: '#f59e0b' },
+    { min: 360, title: 'ملك التحدي', color: '#f97316' },
+    { min: 480, title: 'أسطورة يلا أركيد', color: '#fbbf24' }
   ];
 
   let highScores = Store.get('scores', {});
   let progress = Store.get('progress', {});
   let lastPlayedId = Store.get('last_game', 'fruit-blade');
   let themeMode = Store.get('theme', 'dark');
+  let activeSection = 'all';
 
   let activeGame = null;
   let activeLevel = 1;
+  let activeChapter = 0;
   let activeInstance = null;
   let isPaused = false;
 
@@ -90,11 +139,13 @@
     heroTitle: document.getElementById('hero-title'),
     heroDesc: document.getElementById('hero-desc'),
     heroPlay: document.getElementById('btn-hero-play'),
-    grid: document.getElementById('games-grid'),
+    sectionTabs: document.getElementById('section-tabs'),
+    sectionsContainer: document.getElementById('sections-container'),
     levelModal: document.getElementById('level-modal'),
     levelCover: document.getElementById('level-cover'),
     levelTitle: document.getElementById('level-game-title'),
     levelSub: document.getElementById('level-game-sub'),
+    chapterTabs: document.getElementById('chapter-tabs'),
     levelGrid: document.getElementById('level-grid'),
     levelClose: document.getElementById('btn-close-levels'),
     levelQuick: document.getElementById('btn-quick-play-level'),
@@ -113,8 +164,12 @@
     iconResume: document.getElementById('icon-resume')
   };
 
+  function getSection(secId) {
+    return SECTIONS.find(s => s.id === secId) || SECTIONS[0];
+  }
   function getProg(id) {
     if (!progress[id]) progress[id] = { unlocked: 1, stars: {} };
+    if (progress[id].unlocked > MAX_LEVELS) progress[id].unlocked = MAX_LEVELS;
     return progress[id];
   }
   function getStars(id) {
@@ -147,67 +202,157 @@
 
   function renderHero() {
     const g = GAMES.find(x => x.id === lastPlayedId) || GAMES[0];
+    const sec = getSection(g.section);
     const p = getProg(g.id);
     els.heroImg.src = g.cover;
     els.heroImg.alt = g.title;
-    els.heroTag.textContent = p.unlocked > 1 ? `أكمل اللعب · المستوى ${p.unlocked}` : `${g.genre} · 10 مستويات`;
+    els.heroTag.textContent = p.unlocked > 1
+      ? `${sec.icon} ${sec.title} · أكمل المستوى ${p.unlocked}/${MAX_LEVELS}`
+      : `${sec.icon} ${sec.title} · ${MAX_LEVELS} مستوى`;
     els.heroTitle.textContent = g.title;
     els.heroDesc.textContent = g.desc;
     els.heroPlay.onclick = () => openLevels(g.id);
   }
 
-  function renderGrid() {
-    els.grid.innerHTML = GAMES.map(g => {
-      const stars = getStars(g.id);
-      const best = highScores[g.id] || 0;
-      const prog = getProg(g.id);
+  function renderSectionTabs() {
+    const tabs = [
+      { id: 'all', icon: '🎮', title: 'كل العوالم' },
+      ...SECTIONS
+    ];
+    els.sectionTabs.innerHTML = tabs.map(t => {
+      const active = activeSection === t.id;
       return `
-        <article class="game-card rounded-3xl bg-[var(--card)] border border-[var(--border)] overflow-hidden shadow-sm flex flex-col">
-          <button type="button" data-open="${g.id}" class="text-right flex flex-col flex-1 focus:outline-none">
-            <div class="relative w-full aspect-[16/10] overflow-hidden bg-slate-900">
-              <img src="${g.cover}" alt="${g.title}" class="card-img w-full h-full object-cover" />
-              <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15"></div>
-              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-xl bg-black/55 backdrop-blur-md text-xs font-bold text-white">${g.genre}</span>
-              <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-lg bg-black/60 backdrop-blur-md text-xs font-extrabold text-amber-300 tabular-nums">★ ${stars}/30</span>
-              <span class="absolute bottom-2.5 right-3 text-xs font-bold text-white/90">المستوى ${prog.unlocked}/10</span>
-            </div>
-            <div class="p-4 flex-1 flex flex-col justify-between gap-2.5">
-              <div>
-                <h3 class="text-lg font-black leading-snug">${g.title}</h3>
-                <p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">${g.desc}</p>
-              </div>
-              <div class="pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs">
-                <span class="text-[var(--muted-foreground)] font-medium">${g.control}</span>
-                <span class="font-extrabold text-[var(--primary)]">أعلى سكور: ${best}</span>
-              </div>
-            </div>
-          </button>
-        </article>`;
+        <button type="button" data-sec="${t.id}"
+          class="btn-tactile shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-extrabold border transition-colors ${
+            active
+              ? 'bg-[var(--primary)] text-white border-transparent shadow-md'
+              : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]'
+          }">
+          <span>${t.icon}</span>
+          <span>${t.title}</span>
+        </button>`;
     }).join('');
 
-    els.grid.querySelectorAll('[data-open]').forEach(b => {
+    els.sectionTabs.querySelectorAll('[data-sec]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SFX.tap();
+        activeSection = btn.dataset.sec;
+        renderSectionTabs();
+        renderSections();
+      });
+    });
+  }
+
+  function renderGameCard(g, sec) {
+    const stars = getStars(g.id);
+    const best = highScores[g.id] || 0;
+    const prog = getProg(g.id);
+    return `
+      <article class="game-card rounded-3xl bg-[var(--card)] border border-[var(--border)] overflow-hidden shadow-sm flex flex-col">
+        <button type="button" data-open="${g.id}" class="text-right flex flex-col flex-1 focus:outline-none">
+          <div class="relative w-full aspect-[16/10] overflow-hidden bg-slate-900">
+            <img src="${g.cover}" alt="${g.title}" class="card-img w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20"></div>
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-xl bg-black/60 backdrop-blur-md text-xs font-extrabold text-white">${g.badge}</span>
+            <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-lg bg-black/65 backdrop-blur-md text-xs font-extrabold text-amber-300 tabular-nums">★ ${stars}/${MAX_STARS_PER_GAME}</span>
+            <span class="absolute bottom-2.5 right-3 px-2 py-0.5 rounded-lg bg-black/55 backdrop-blur-md text-xs font-bold text-white">المستوى ${prog.unlocked}/${MAX_LEVELS}</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-lg font-black leading-snug">${g.title}</h3>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg" style="background:${sec.pillBg};color:${sec.pillText};border:1px solid ${sec.pillBorder}">${sec.icon} ${sec.title}</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1.5 leading-relaxed">${g.desc}</p>
+            </div>
+            <div class="pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs">
+              <span class="text-[var(--muted-foreground)] font-medium">${g.control}</span>
+              <span class="font-extrabold text-[var(--primary)]">أعلى سكور: ${best}</span>
+            </div>
+          </div>
+        </button>
+      </article>`;
+  }
+
+  function renderSections() {
+    const visibleSections = activeSection === 'all'
+      ? SECTIONS
+      : SECTIONS.filter(s => s.id === activeSection);
+
+    els.sectionsContainer.innerHTML = visibleSections.map(sec => {
+      const secGames = GAMES.filter(g => g.section === sec.id);
+      const secStars = secGames.reduce((sum, g) => sum + getStars(g.id), 0);
+      const secMax = secGames.length * MAX_STARS_PER_GAME;
+      return `
+        <section class="space-y-3.5">
+          <div class="flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-[var(--card)] border border-[var(--border)]">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${sec.accent} text-white text-xl flex items-center justify-center shadow-md shrink-0">${sec.icon}</div>
+              <div class="min-w-0">
+                <h3 class="text-base sm:text-lg font-black leading-tight">${sec.title}</h3>
+                <p class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${sec.subtitle}</p>
+              </div>
+            </div>
+            <div class="shrink-0 text-left">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-extrabold text-amber-400 tabular-nums">★ ${secStars}/${secMax}</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${secGames.map(g => renderGameCard(g, sec)).join('')}
+          </div>
+        </section>`;
+    }).join('');
+
+    els.sectionsContainer.querySelectorAll('[data-open]').forEach(b => {
       b.addEventListener('click', () => openLevels(b.dataset.open));
     });
   }
 
-  function openLevels(gameId) {
-    const g = GAMES.find(x => x.id === gameId);
-    if (!g) return;
-    SFX.tap();
-    activeGame = g;
+  function renderChapterView() {
+    if (!activeGame) return;
+    const g = activeGame;
     const prog = getProg(g.id);
-    els.levelCover.src = g.cover;
-    els.levelTitle.textContent = g.title;
-    els.levelSub.textContent = `${g.genre} · ${g.control}`;
 
+    els.chapterTabs.innerHTML = [0, 1, 2].map(ci => {
+      const start = ci * 10 + 1;
+      const end = start + 9;
+      const active = activeChapter === ci;
+      let cStars = 0;
+      for (let l = start; l <= end; l++) cStars += (prog.stars[l] || 0);
+      return `
+        <button type="button" data-ch="${ci}"
+          class="btn-tactile rounded-2xl py-2 px-1.5 border text-center transition-colors ${
+            active
+              ? 'bg-[var(--primary)] text-white border-transparent shadow-sm'
+              : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]'
+          }">
+          <div class="text-[11px] font-black truncate">${g.worlds[ci]}</div>
+          <div class="text-[10px] mt-0.5 ${active ? 'text-white/90' : 'text-[var(--muted-foreground)]'} font-bold tabular-nums">${start}-${end} · ★${cStars}</div>
+        </button>`;
+    }).join('');
+
+    els.chapterTabs.querySelectorAll('[data-ch]').forEach(b => {
+      b.addEventListener('click', () => {
+        SFX.tap();
+        activeChapter = Number(b.dataset.ch);
+        renderChapterView();
+      });
+    });
+
+    const startLvl = activeChapter * 10 + 1;
     els.levelGrid.innerHTML = Array.from({ length: 10 }, (_, idx) => {
-      const lvl = idx + 1;
+      const lvl = startLvl + idx;
       const unlocked = lvl <= prog.unlocked;
       const st = prog.stars[lvl] || 0;
+      const isCurrent = lvl === prog.unlocked;
       return `
         <button type="button" data-lvl="${lvl}" ${unlocked ? '' : 'disabled'}
           class="btn-tactile rounded-2xl py-2.5 px-1 border flex flex-col items-center justify-center gap-1 ${
-            unlocked ? 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]' : 'bg-[var(--background)] border-[var(--border)]/40 opacity-50'
+            isCurrent
+              ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--foreground)]'
+              : unlocked
+                ? 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]'
+                : 'bg-[var(--background)] border-[var(--border)]/40 opacity-50'
           }">
           <span class="text-base font-black tabular-nums">${unlocked ? lvl : '🔒'}</span>
           <span class="text-xs">${[1, 2, 3].map(n => `<span style="color:${n <= st ? '#f59e0b' : 'var(--border)'}">★</span>`).join('')}</span>
@@ -220,6 +365,22 @@
         launchLevel(g, Number(b.dataset.lvl));
       });
     });
+  }
+
+  function openLevels(gameId) {
+    const g = GAMES.find(x => x.id === gameId);
+    if (!g) return;
+    SFX.tap();
+    activeGame = g;
+    const sec = getSection(g.section);
+    const prog = getProg(g.id);
+    activeChapter = Math.min(2, Math.floor((prog.unlocked - 1) / 10));
+
+    els.levelCover.src = g.cover;
+    els.levelTitle.textContent = g.title;
+    els.levelSub.textContent = `${sec.icon} ${sec.title} · 30 مستوى · ★ ${getStars(g.id)}/${MAX_STARS_PER_GAME}`;
+
+    renderChapterView();
 
     els.levelQuick.textContent = `العب المستوى ${prog.unlocked}`;
     els.levelQuick.onclick = () => {
@@ -242,7 +403,7 @@
     if (activeInstance) { activeInstance.destroy(); activeInstance = null; }
 
     activeGame = game;
-    activeLevel = Math.max(1, Math.min(10, level));
+    activeLevel = Math.max(1, Math.min(MAX_LEVELS, level));
     lastPlayedId = game.id;
     Store.set('last_game', lastPlayedId);
 
@@ -283,7 +444,7 @@
       onLevelComplete(lvl, finalScore, starsEarned = 3) {
         const prog = getProg(game.id);
         prog.stars[lvl] = Math.max(prog.stars[lvl] || 0, Math.min(3, Math.max(1, starsEarned)));
-        if (lvl < 10 && prog.unlocked <= lvl) prog.unlocked = lvl + 1;
+        if (lvl < MAX_LEVELS && prog.unlocked <= lvl) prog.unlocked = lvl + 1;
         Store.set('progress', progress);
         if (finalScore > (highScores[game.id] || 0)) {
           highScores[game.id] = finalScore;
@@ -307,7 +468,7 @@
     document.body.style.overflow = '';
     updateHeader();
     renderHero();
-    renderGrid();
+    renderSections();
   }
 
   els.themeBtn.addEventListener('click', () => { SFX.tap(); applyTheme(themeMode === 'light' ? 'dark' : 'light'); });
@@ -333,5 +494,6 @@
   updateSound();
   updateHeader();
   renderHero();
-  renderGrid();
+  renderSectionTabs();
+  renderSections();
 })();

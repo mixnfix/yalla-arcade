@@ -1,5 +1,5 @@
 /* =====================================================================
- * GAME 1: سيف الفواكه (Fruit Blade) — Studio Katana Slicing Physics
+ * GAME 1: سيف الفواكه (Fruit Blade) — 30 Levels · 3 Dojo Worlds · Freeze & Mega Boss
  * ===================================================================== */
 (function (global) {
   'use strict';
@@ -13,39 +13,62 @@
     { name: 'dragon',     r: 24, rind: '#db2777', stripe: '#f472b6', inner: '#fdf2f8', core: '#fbcfe8', juice: '#ec4899', seeds: true, pts: 22 }
   ];
 
+  const WORLDS = [
+    { name: 'الدوجو الذهبي', bg: ['#3a2214', '#2d190e', '#1c0f08'], spot: 'rgba(251, 191, 36, 0.20)', petal: 'rgba(251, 182, 206, 0.28)' },
+    { name: 'دوجو الغروب',   bg: ['#431a21', '#2c1118', '#17090d'], spot: 'rgba(249, 115, 22, 0.22)', petal: 'rgba(254, 215, 170, 0.30)' },
+    { name: 'دوجو القمر',    bg: ['#0f1c2e', '#0a1423', '#050a14'], spot: 'rgba(56, 189, 248, 0.22)', petal: 'rgba(186, 230, 253, 0.30)' }
+  ];
+
   registerGame('fruit-blade', function (container, api, level) {
     const { W, H, frame, canvas, ctx, overlay } = makeCanvasStage(container, 400, 0.64, 510);
     const fx = createFX();
 
-    const GOAL_FRUITS = 12 + level * 4;
-    const BOMB_CHANCE = Math.min(0.24, 0.08 + level * 0.016);
+    const world = WORLDS[Math.min(2, Math.floor((level - 1) / 10))];
+    const isBossLevel = level % 5 === 0;
+    const GOAL_FRUITS = 10 + Math.floor(level * 1.8);
+    const BOMB_CHANCE = Math.min(0.25, 0.06 + level * 0.0065);
 
     let raf = 0, running = true, paused = false, lastTs = 0, elapsed = 0;
-    let score = 0, slicedCount = 0, lives = 3;
+    let score = 0, slicedCount = 0, lives = 3, freezeTimer = 0, bossSpawned = false;
     let fruits = [], halves = [], stains = [], blade = [];
-    let petals = Array.from({ length: 12 }, () => ({
+    let petals = Array.from({ length: 14 }, () => ({
       x: Math.random() * W, y: Math.random() * H,
       vx: -10 - Math.random() * 14, vy: 14 + Math.random() * 18,
       rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 2, s: 4 + Math.random() * 4
     }));
-    let waveTimer = 0.6, slicing = false, lastPtr = null;
+    let waveTimer = 0.5, slicing = false, lastPtr = null;
     let swipeCombo = 0, swipeComboTimer = 0, comboCenter = { x: W / 2, y: H / 2 };
 
     function launchWave() {
-      const count = Math.min(5, 1 + Math.floor(Math.random() * (2 + Math.floor(level / 3))));
+      // Spawn Mega Boss Watermelon halfway through boss levels
+      if (isBossLevel && !bossSpawned && slicedCount >= Math.floor(GOAL_FRUITS * 0.5)) {
+        bossSpawned = true;
+        fruits.push({
+          x: W / 2, y: H + 42, vx: (Math.random() - 0.5) * 45, vy: -510,
+          rot: 0, vr: 1.5, r: 44, isBoss: true, bossHp: 4, hitCd: 0,
+          spec: FRUIT_TYPES[0], sliced: false
+        });
+        SFX.launch();
+        fx.popup(W / 2, H * 0.35, 'بطيخة الميجا! قطّعها 4 مرات!', '#fde047', 16);
+        return;
+      }
+
+      const maxBatch = Math.min(5, 2 + Math.floor(level / 8));
+      const count = 1 + Math.floor(Math.random() * maxBatch);
       for (let i = 0; i < count; i++) {
         const isBomb = Math.random() < BOMB_CHANCE && slicedCount > 1;
-        const isGolden = !isBomb && Math.random() < 0.09;
+        const isFreeze = !isBomb && Math.random() < 0.08;
+        const isGolden = !isBomb && !isFreeze && Math.random() < 0.09;
         const spec = FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)];
         const startX = 46 + Math.random() * (W - 92);
-        const dirToCenter = (W / 2 - startX) * (0.35 + Math.random() * 0.5);
+        const dirToCenter = (W / 2 - startX) * (0.35 + Math.random() * 0.48);
         fruits.push({
           x: startX, y: H + 32 + i * 24,
           vx: dirToCenter + (Math.random() - 0.5) * 60,
-          vy: -(485 + Math.random() * 110 + Math.min(55, level * 5)),
+          vy: -(485 + Math.random() * 105 + Math.min(60, level * 2)),
           rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 4.5,
-          r: isBomb ? 21 : (isGolden ? 25 : spec.r),
-          isBomb, isGolden, spec, sliced: false
+          r: isBomb ? 21 : (isGolden || isFreeze ? 24 : spec.r),
+          isBomb, isGolden, isFreeze, isBoss: false, spec, sliced: false
         });
       }
       SFX.swoosh();
@@ -53,84 +76,65 @@
 
     function buildLevel() {
       fx.clear();
-      score = 0; slicedCount = 0; lives = 3; elapsed = 0;
+      score = 0; slicedCount = 0; lives = 3; elapsed = 0; freezeTimer = 0; bossSpawned = false;
       fruits = []; halves = []; stains = []; blade = [];
       waveTimer = 0.45; slicing = false; lastPtr = null; swipeCombo = 0;
       api.onScore(0);
-      api.onGoal(`قطّع ${GOAL_FRUITS} فاكهة وتجنب القنابل — المستوى ${level}/10`);
+      api.onGoal(`${world.name} — قطّع ${GOAL_FRUITS} فاكهة (${level}/30)`);
       running = true; paused = false; overlay.hide();
       lastTs = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     }
 
     function drawWoodDojo() {
-      // Rich warm wood planks background
       const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#3a2214');
-      g.addColorStop(0.5, '#2d190e');
-      g.addColorStop(1, '#1c0f08');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
+      g.addColorStop(0, world.bg[0]); g.addColorStop(0.5, world.bg[1]); g.addColorStop(1, world.bg[2]);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-      // Horizontal dojo timber planks
       const plankH = 54;
       for (let y = 0; y < H; y += plankH) {
-        ctx.fillStyle = (Math.floor(y / plankH) % 2 === 0) ? 'rgba(255,190,120,0.035)' : 'rgba(0,0,0,0.08)';
+        ctx.fillStyle = (Math.floor(y / plankH) % 2 === 0) ? 'rgba(255,200,150,0.03)' : 'rgba(0,0,0,0.08)';
         ctx.fillRect(0, y, W, plankH - 2);
         ctx.fillStyle = 'rgba(0,0,0,0.32)';
         ctx.fillRect(0, y + plankH - 2, W, 2);
-        // Subtle wood grain
-        ctx.strokeStyle = 'rgba(255,210,160,0.04)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, y + 18); ctx.bezierCurveTo(W * 0.35, y + 12, W * 0.65, y + 26, W, y + 17);
-        ctx.stroke();
       }
 
-      // Warm golden lantern spotlight from top
-      const spot = ctx.createRadialGradient(W * 0.5, -20, 20, W * 0.5, H * 0.32, W * 0.9);
-      spot.addColorStop(0, 'rgba(251, 191, 36, 0.20)');
-      spot.addColorStop(0.6, 'rgba(249, 115, 22, 0.06)');
+      const spot = ctx.createRadialGradient(W * 0.5, -20, 20, W * 0.5, H * 0.34, W * 0.9);
+      spot.addColorStop(0, world.spot);
       spot.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
-      ctx.fillStyle = spot;
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = spot; ctx.fillRect(0, 0, W, H);
 
-      // Floating sakura petals
       petals.forEach(p => {
-        ctx.save();
-        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-        ctx.fillStyle = 'rgba(251, 182, 206, 0.25)';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.s, p.s * 0.55, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = world.petal;
+        ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s * 0.55, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       });
+
+      // Frost vignette when Freeze slow-mo is active
+      if (freezeTimer > 0) {
+        const fg = ctx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, W * 0.72);
+        fg.addColorStop(0, 'rgba(125,211,252,0)');
+        fg.addColorStop(1, `rgba(56,189,248,${Math.min(0.32, freezeTimer * 0.14)})`);
+        ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H);
+      }
     }
 
     function drawFruitSprite(f, halfSide = 0) {
-      ctx.save();
-      ctx.translate(f.x, f.y);
-      ctx.rotate(f.rot);
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
 
       if (f.isBomb) {
-        // Metallic iron bomb with lit sparkling fuse
         Draw.glossySphere(ctx, 0, 0, f.r, '#64748b', '#1e293b', '#020617', false);
-        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.arc(0, 0, f.r * 0.52, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath(); ctx.moveTo(-5, -5); ctx.lineTo(5, 5); ctx.moveTo(5, -5); ctx.lineTo(-5, 5);
-        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.stroke();
-        // Fuse & sizzling spark
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(-5, -5); ctx.lineTo(5, 5); ctx.moveTo(5, -5); ctx.lineTo(-5, 5); ctx.stroke();
         ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(0, -f.r); ctx.quadraticCurveTo(8, -f.r - 11, 14, -f.r - 6); ctx.stroke();
         const sp = 3.5 + Math.sin(elapsed * 40) * 2;
         ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(14, -f.r - 6, sp + 2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(14, -f.r - 6, sp, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        return;
+        ctx.restore(); return;
       }
 
       if (halfSide !== 0) {
-        // Clip to half circle so sliced halves look like real cut fruit cross-sections!
         ctx.beginPath();
         if (halfSide < 0) ctx.rect(-f.r - 4, -f.r - 4, (f.r + 4) * 2, f.r + 4);
         else ctx.rect(-f.r - 4, 0, (f.r + 4) * 2, f.r + 4);
@@ -138,27 +142,34 @@
       }
 
       const sp = f.spec;
-      if (f.isGolden) {
+      if (f.isFreeze) {
+        ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 16;
+        Draw.glossySphere(ctx, 0, 0, f.r, '#e0f2fe', '#38bdf8', '#0369a1', false);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('❄', 0, 6);
+      } else if (f.isGolden) {
         ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 16;
         Draw.glossySphere(ctx, 0, 0, f.r, '#fef9c3', '#f59e0b', '#92400e', false);
         ctx.shadowBlur = 0;
       } else if (halfSide === 0) {
-        // Whole 3D shaded fruit
+        if (f.isBoss) { ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 18; }
         Draw.glossySphere(ctx, 0, 0, f.r, sp.stripe, sp.rind, '#052e16', false);
+        ctx.shadowBlur = 0;
         if (sp.name === 'watermelon') {
-          ctx.strokeStyle = 'rgba(5,46,22,0.55)'; ctx.lineWidth = 3.5;
+          ctx.strokeStyle = 'rgba(5,46,22,0.55)'; ctx.lineWidth = f.isBoss ? 5 : 3.5;
           for (let a = -0.6; a <= 0.6; a += 0.4) {
             ctx.beginPath(); ctx.ellipse(0, 0, f.r * Math.abs(a) + 4, f.r - 1, 0, 0, Math.PI * 2); ctx.stroke();
           }
         }
-        if (sp.leaf || sp.name === 'orange') {
+        if (f.isBoss) {
+          ctx.fillStyle = '#fef08a'; ctx.font = '900 16px Cairo, system-ui'; ctx.textAlign = 'center';
+          ctx.fillText(`×${f.bossHp}`, 0, 6);
+        } else if (sp.leaf || sp.name === 'orange') {
           ctx.fillStyle = '#22c55e';
           ctx.beginPath(); ctx.ellipse(5, -f.r + 1, 8, 4, -0.4, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = '#713f12'; ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(0, -f.r + 2); ctx.lineTo(-2, -f.r - 5); ctx.stroke();
         }
       } else {
-        // Cut cross-section revealing juicy interior!
         ctx.fillStyle = sp.rind; ctx.beginPath(); ctx.arc(0, 0, f.r, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fefce8'; ctx.beginPath(); ctx.arc(0, 0, f.r * 0.88, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = sp.inner; ctx.beginPath(); ctx.arc(0, 0, f.r * 0.8, 0, Math.PI * 2); ctx.fill();
@@ -186,70 +197,86 @@
         const f = fruits[i];
         if (f.sliced) continue;
         if (Phys.segIntersectsCircle(x1, y1, x2, y2, f.x, f.y, f.r + 8)) {
+          if (f.isBoss) {
+            if (f.hitCd > 0) continue;
+            f.bossHp--; f.hitCd = 0.14;
+            f.vy = Math.min(f.vy, -190);
+            SFX.slice(); haptic(14);
+            fx.burst(f.x, f.y, '#f43f5e', 16, 210);
+            fx.shake(6);
+            if (f.bossHp > 0) {
+              score += 35; api.onScore(score);
+              fx.popup(f.x, f.y - 20, `ضربة! باقي ${f.bossHp}`, '#fde047', 15);
+              continue;
+            }
+            // Boss defeated!
+            score += 150; slicedCount += 2;
+            fx.freeze(0.05); fx.flash(0.3); fx.ring(f.x, f.y, '#fbbf24', 95);
+            fx.popup(f.x, f.y - 20, 'ميجا بونص! +150', '#fde047', 19);
+            SFX.combo(5);
+          }
+
           f.sliced = true;
           if (f.isBomb) {
             lives--;
-            SFX.explode(); haptic(40);
-            fx.shake(14); fx.flash(0.45); fx.freeze(0.06);
-            fx.burst(f.x, f.y, '#f97316', 26, 260);
-            fx.burst(f.x, f.y, '#fef08a', 14, 180);
-            fx.ring(f.x, f.y, '#ef4444', 90);
+            SFX.explode(); haptic(40); fx.shake(14); fx.flash(0.45); fx.freeze(0.06);
+            fx.burst(f.x, f.y, '#f97316', 26, 260); fx.ring(f.x, f.y, '#ef4444', 90);
             fx.popup(f.x, f.y, 'قنبلة! -1 ♥', '#fb7185', 18);
             fruits.splice(i, 1);
             if (lives <= 0) {
               running = false; SFX.gameover(); api.onGameOver(score);
-              overlay.show({ title: 'انفجرت القنبلة!', subtitle: `قطّعت ${slicedCount} من ${GOAL_FRUITS} فاكهة`, scoreText: `النقاط: ${score}`, buttonText: 'حاول تاني', onAction: buildLevel });
+              overlay.show({ title: 'انفجرت القنبلة!', subtitle: `قطّعت ${slicedCount} من ${GOAL_FRUITS}`, scoreText: `النقاط: ${score}`, buttonText: 'حاول تاني', onAction: buildLevel });
               return;
             }
             continue;
           }
 
-          // Clean fruit slice! Spawn two rotating halves + juice stain on dojo wall
-          const jCol = f.isGolden ? '#fbbf24' : f.spec.juice;
+          const jCol = f.isFreeze ? '#38bdf8' : (f.isGolden ? '#fbbf24' : f.spec.juice);
+          if (f.isFreeze) {
+            freezeTimer = 4.2;
+            SFX.glass();
+            fx.popup(f.x, f.y - 18, 'تجميد الوقت! ❄', '#7dd3fc', 17);
+          }
+
           stains.push({
-            x: f.x, y: f.y, r: f.r * (1.2 + Math.random() * 0.5), color: jCol,
-            life: 4.5, maxLife: 4.5,
+            x: f.x, y: f.y, r: f.r * (1.2 + Math.random() * 0.45), color: jCol, life: 4.2, maxLife: 4.2,
             blobs: Array.from({ length: 6 }, () => ({ a: Math.random() * 6.28, d: f.r * (0.7 + Math.random() * 0.9), r: 4 + Math.random() * 7 }))
           });
 
           const perp = cutAngle + Math.PI / 2;
-          const sep = 85;
           [-1, 1].forEach(side => {
             halves.push({
               x: f.x + Math.cos(perp) * side * 6, y: f.y + Math.sin(perp) * side * 6,
-              vx: f.vx + Math.cos(perp) * side * sep, vy: f.vy - 40,
+              vx: f.vx + Math.cos(perp) * side * 85, vy: f.vy - 40,
               rot: cutAngle, vr: side * (4 + Math.random() * 3),
-              r: f.r, spec: f.spec, isGolden: f.isGolden, halfSide: side
+              r: f.r, spec: f.spec, isGolden: f.isGolden, isFreeze: f.isFreeze, halfSide: side
             });
           });
 
-          const pts = f.isGolden ? 80 : f.spec.pts;
-          score += pts; slicedCount++;
-          swipeCombo++; swipeComboTimer = 0.22; comboCenter = { x: f.x, y: f.y };
-
-          SFX.slice(); haptic(9);
+          if (!f.isBoss) {
+            const pts = f.isGolden ? 80 : (f.isFreeze ? 40 : f.spec.pts);
+            score += pts; slicedCount++;
+            swipeCombo++; swipeComboTimer = 0.22; comboCenter = { x: f.x, y: f.y };
+            SFX.slice(); haptic(9);
+            if (!f.isFreeze) fx.popup(f.x, f.y - 10, f.isGolden ? 'ذهبية! +80' : `+${pts}`, f.isGolden ? '#fde047' : '#ffffff', f.isGolden ? 17 : 14);
+          }
           fx.burst(f.x, f.y, jCol, 16, 200, 340);
           fx.ring(f.x, f.y, jCol, f.r * 1.9);
-          if (f.isGolden) { fx.flash(0.2); fx.popup(f.x, f.y - 16, 'ذهبية! +80', '#fde047', 17); }
-          else fx.popup(f.x, f.y - 10, `+${pts}`, '#ffffff', 14);
-
           fruits.splice(i, 1);
           api.onScore(score);
 
           if (slicedCount >= GOAL_FRUITS) {
             running = false;
             const stars = lives >= 3 ? 3 : (lives === 2 ? 2 : 1);
-            score += lives * 60;
-            api.onScore(score);
-            SFX.win();
-            api.onLevelComplete(level, score, stars);
+            score += lives * 60; api.onScore(score);
+            SFX.win(); api.onLevelComplete(level, score, stars);
             overlay.show({
               title: `سيف أسطوري! المستوى ${level}`,
-              subtitle: `أتممت التحدي بـ ${lives} أرواح`,
+              subtitle: `${world.name} · أتممت التحدي بـ ${lives} أرواح`,
               scoreText: `النقاط: ${score}`,
               stars,
-              buttonText: level < 10 ? 'المستوى التالي' : 'إعادة المستوى',
-              onAction: () => level < 10 ? api.goToLevel(level + 1) : buildLevel(),
+              buttonText: level < 30 ? 'المستوى التالي' : 'إعادة المستوى',
+              onAction: () => level < 30 ? api.goToLevel(level + 1) : buildLevel(),
               secondaryText: 'إعادة',
               onSecondary: buildLevel
             });
@@ -261,11 +288,14 @@
 
     function update(dt) {
       if (fx.consumeFreeze(dt)) return;
-      elapsed += dt;
+      const timeScale = freezeTimer > 0 ? 0.52 : 1.0;
+      const simDt = dt * timeScale;
+      if (freezeTimer > 0) freezeTimer = Math.max(0, freezeTimer - dt);
+      elapsed += simDt;
       fx.update(dt);
 
       petals.forEach(p => {
-        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+        p.x += p.vx * simDt; p.y += p.vy * simDt; p.rot += p.vr * simDt;
         if (p.y > H + 10) { p.y = -10; p.x = Math.random() * W; }
         if (p.x < -10) p.x = W + 10;
       });
@@ -284,18 +314,19 @@
         }
       }
 
-      waveTimer -= dt;
+      waveTimer -= simDt;
       if (waveTimer <= 0) {
         launchWave();
-        waveTimer = Math.max(0.85, 1.75 - level * 0.08);
+        waveTimer = Math.max(0.8, 1.7 - level * 0.028);
       }
 
       for (let i = fruits.length - 1; i >= 0; i--) {
         const f = fruits[i];
-        f.vy += 510 * dt;
-        f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
-        if (f.y > H + 65 && f.vy > 0) {
-          if (!f.isBomb && !f.isGolden) {
+        if (f.hitCd > 0) f.hitCd -= dt;
+        f.vy += (f.isBoss ? 360 : 500) * simDt;
+        f.x += f.vx * simDt; f.y += f.vy * simDt; f.rot += f.vr * simDt;
+        if (f.y > H + 70 && f.vy > 0) {
+          if (!f.isBomb && !f.isGolden && !f.isFreeze && !f.isBoss) {
             lives--;
             SFX.hit(); fx.shake(6);
             fx.popup(Phys.clamp(f.x, 40, W - 40), H - 24, 'فاتت! -1 ♥', '#fb7185', 14);
@@ -311,56 +342,36 @@
 
       for (let i = halves.length - 1; i >= 0; i--) {
         const h = halves[i];
-        h.vy += 640 * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt;
+        h.vy += 640 * simDt; h.x += h.vx * simDt; h.y += h.vy * simDt; h.rot += h.vr * simDt;
         if (h.y > H + 60) halves.splice(i, 1);
       }
-
-      for (let i = stains.length - 1; i >= 0; i--) {
-        stains[i].life -= dt;
-        if (stains[i].life <= 0) stains.splice(i, 1);
-      }
-      for (let i = blade.length - 1; i >= 0; i--) {
-        blade[i].life -= dt;
-        if (blade[i].life <= 0) blade.splice(i, 1);
-      }
+      stains.forEach(s => { s.life -= dt; }); stains = stains.filter(s => s.life > 0);
+      blade.forEach(b => { b.life -= dt; }); blade = blade.filter(b => b.life > 0);
     }
 
     function draw() {
       fx.beginShake(ctx);
       drawWoodDojo();
-
-      // Juice splatters on wood backdrop
       stains.forEach(s => {
-        ctx.save();
-        ctx.globalAlpha = Math.min(0.42, (s.life / s.maxLife) * 0.45);
-        ctx.fillStyle = s.color;
+        ctx.save(); ctx.globalAlpha = Math.min(0.42, (s.life / s.maxLife) * 0.45); ctx.fillStyle = s.color;
         ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.55, 0, Math.PI * 2); ctx.fill();
-        s.blobs.forEach(b => {
-          ctx.beginPath(); ctx.arc(s.x + Math.cos(b.a) * b.d, s.y + Math.sin(b.a) * b.d, b.r, 0, Math.PI * 2); ctx.fill();
-        });
+        s.blobs.forEach(b => { ctx.beginPath(); ctx.arc(s.x + Math.cos(b.a) * b.d, s.y + Math.sin(b.a) * b.d, b.r, 0, Math.PI * 2); ctx.fill(); });
         ctx.restore();
       });
-
       halves.forEach(h => drawFruitSprite(h, h.halfSide));
       fruits.forEach(f => drawFruitSprite(f, 0));
 
-      // Gleaming Katana Blade Ribbon
       if (blade.length > 1) {
         for (let i = 1; i < blade.length; i++) {
-          const p0 = blade[i - 1], p1 = blade[i];
-          const frac = i / blade.length;
-          ctx.strokeStyle = `rgba(125, 211, 252, ${frac * 0.7})`;
-          ctx.lineWidth = frac * 11;
-          ctx.lineCap = 'round';
+          const p0 = blade[i - 1], p1 = blade[i], frac = i / blade.length;
+          ctx.strokeStyle = freezeTimer > 0 ? `rgba(186,230,253,${frac * 0.85})` : `rgba(125,211,252,${frac * 0.7})`;
+          ctx.lineWidth = frac * 11; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-
-          ctx.strokeStyle = `rgba(255, 255, 255, ${frac})`;
-          ctx.lineWidth = frac * 4.5;
+          ctx.strokeStyle = `rgba(255,255,255,${frac})`; ctx.lineWidth = frac * 4.5;
           ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
         }
       }
 
-      // Top Progress Bar & Lives
       const prog = Math.min(1, slicedCount / GOAL_FRUITS);
       ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.roundRect(12, 10, W - 24, 6, 3); ctx.fill();
       const pg = ctx.createLinearGradient(12, 0, W - 12, 0);

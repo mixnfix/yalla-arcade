@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>يلا أركيد — ألعاب موبايل احترافية</title>
+  <title>يلا أركيد — عوالم الألعاب الممتعة</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230ea5e9'/%3E%3Crect x='5' y='10' width='22' height='12' rx='4' fill='none' stroke='white' stroke-width='2.4'/%3E%3Cpath d='M9 16h4M11 14v4' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='15' r='1.3' fill='white'/%3E%3Ccircle cx='23' cy='17' r='1.3' fill='white'/%3E%3C/svg%3E" />
-  <meta name="description" content="6 ألعاب موبايل عربية متقنة بفيزياء حقيقية ورسومات عالية الجودة ومستويات متدرجة." />
+  <meta name="description" content="6 ألعاب موبايل ممتعة بـ 180 مستوى متدرج في 3 عوالم مميزة للأطفال والعائلة." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -55,6 +55,9 @@
     .btn-tactile:active { transform: scale(0.95); }
     .game-stage-surface { touch-action: none; user-select: none; -webkit-user-select: none; }
 
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
     @keyframes modalIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
     .modal-animate { animation: modalIn 220ms cubic-bezier(0.22, 1, 0.36, 1); }
   </style>
@@ -75,7 +78,7 @@
         </div>
         <div>
           <h1 class="text-base font-black leading-tight tracking-tight">يلا أركيد</h1>
-          <p class="text-xs text-[var(--muted-foreground)] leading-tight">رتبتك: <strong id="header-rank">مبتدئ</strong></p>
+          <p class="text-xs text-[var(--muted-foreground)] leading-tight">لقبك: <strong id="header-rank">بطل جديد</strong></p>
         </div>
       </div>
 
@@ -83,7 +86,7 @@
         <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-extrabold tabular-nums">
           <span class="text-amber-400">★</span>
           <span id="header-stars">0</span>
-          <span class="text-[var(--muted-foreground)] font-medium">/ 180</span>
+          <span class="text-[var(--muted-foreground)] font-medium">/ 540</span>
         </div>
 
         <button id="btn-theme-toggle" type="button" aria-label="تبديل المظهر" class="btn-tactile w-9 h-9 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center">
@@ -116,7 +119,7 @@
       <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10"></div>
       <div class="absolute inset-x-0 bottom-0 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-white">
         <div class="space-y-1.5 max-w-lg">
-          <span id="hero-tag" class="inline-block px-2.5 py-0.5 rounded-lg bg-white/15 backdrop-blur-md text-xs font-bold">لعبة مميزة</span>
+          <span id="hero-tag" class="inline-block px-3 py-1 rounded-xl bg-white/15 backdrop-blur-md text-xs font-extrabold">⚔️ أبطال المغامرة · 30 مستوى</span>
           <h2 id="hero-title" class="text-2xl sm:text-3xl font-black tracking-tight">سيف الفواكه</h2>
           <p id="hero-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
         </div>
@@ -126,29 +129,33 @@
       </div>
     </section>
 
-    <!-- 6 Handcrafted Studio Games Grid -->
-    <section class="space-y-3.5">
+    <!-- Fun Kid-Friendly Sections Bar -->
+    <section class="space-y-2.5">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-black">الألعاب</h2>
-        <span class="text-xs text-[var(--muted-foreground)] font-semibold">6 ألعاب · 60 مستوى</span>
+        <h2 class="text-lg font-black">عوالم اللعب</h2>
+        <span class="text-xs text-[var(--muted-foreground)] font-bold">6 ألعاب · 180 مستوى</span>
       </div>
-      <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="section-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
     </section>
+
+    <!-- Sections Showcase & Game Cards -->
+    <div id="sections-container" class="space-y-7"></div>
   </main>
 
-  <!-- Level Selector Bottom Sheet -->
+  <!-- 30-Level Selector Bottom Sheet with 3 World Chapters -->
   <div id="level-modal" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
     <div class="modal-animate w-full max-w-md rounded-3xl bg-[var(--background)] border border-[var(--border)] overflow-hidden shadow-2xl">
       <div class="relative h-32 w-full overflow-hidden">
         <img id="level-cover" src="" alt="" class="w-full h-full object-cover" />
-        <div class="absolute inset-0 bg-gradient-to-t from-[var(--background)] via-black/40 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-[var(--background)] via-black/45 to-transparent"></div>
         <button id="btn-close-levels" type="button" aria-label="إغلاق" class="btn-tactile absolute top-3 left-3 w-8 h-8 rounded-full bg-black/50 backdrop-blur-md text-white flex items-center justify-center text-sm font-bold">✕</button>
         <div class="absolute bottom-2.5 right-4 left-4 text-white">
           <h2 id="level-game-title" class="text-xl font-black drop-shadow"></h2>
           <p id="level-game-sub" class="text-xs text-slate-200 drop-shadow"></p>
         </div>
       </div>
-      <div class="p-4 space-y-4">
+      <div class="p-4 space-y-3.5">
+        <div id="chapter-tabs" class="grid grid-cols-3 gap-1.5"></div>
         <div id="level-grid" class="grid grid-cols-5 gap-2"></div>
         <button id="btn-quick-play-level" type="button" class="btn-tactile w-full py-3 rounded-2xl bg-[var(--primary)] text-white text-sm font-black shadow-lg">
           العب المستوى 1
