@@ -3,101 +3,90 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>يلا أركيد — 100 لعبة موبايل فورية</title>
-  <meta name="description" content="يلا أركيد: 100 لعبة موبايل عربية بفيزياء حقيقية ومستويات متدرجة." />
+  <title>يلا أركيد — ألعاب موبايل احترافية</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230ea5e9'/%3E%3Crect x='5' y='10' width='22' height='12' rx='4' fill='none' stroke='white' stroke-width='2.4'/%3E%3Cpath d='M9 16h4M11 14v4' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='15' r='1.3' fill='white'/%3E%3Ccircle cx='23' cy='17' r='1.3' fill='white'/%3E%3C/svg%3E" />
+  <meta name="description" content="6 ألعاب موبايل عربية متقنة بفيزياء حقيقية ورسومات عالية الجودة ومستويات متدرجة." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --background: #0c1118;
-      --content: #121924;
-      --card: #151e2b;
-      --border: #243245;
-      --card-border: #1e2a3b;
-      --foreground: #f1f5f9;
+      --background: #0b0e13;
+      --card: #141923;
+      --border: #222a38;
+      --foreground: #f8fafc;
       --muted-foreground: #94a3b8;
-      --placeholder: #64748b;
       --primary: #0ea5e9;
       --primary-foreground: #ffffff;
-      --secondary: #1e293b;
+      --secondary: #1e2533;
       --secondary-foreground: #e2e8f0;
-      --success: #10b981;
       --warning: #f59e0b;
-      --error: #ef4444;
     }
     html.light {
-      --background: #f4f7fb;
-      --content: #ffffff;
+      --background: #f4f6f9;
       --card: #ffffff;
-      --border: #dce3ee;
-      --card-border: #e5ebf3;
+      --border: #e2e8f0;
       --foreground: #0f172a;
       --muted-foreground: #64748b;
-      --placeholder: #94a3b8;
       --primary: #0284c7;
       --primary-foreground: #ffffff;
       --secondary: #e2e8f0;
       --secondary-foreground: #1e293b;
-      --success: #059669;
       --warning: #d97706;
-      --error: #dc2626;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; padding: 0; overscroll-behavior-y: contain; }
     body { font-family: "Tajawal", "Cairo", system-ui, -apple-system, sans-serif; }
+    h1, h2, h3 { font-family: "Cairo", "Tajawal", system-ui, sans-serif; }
 
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .game-card {
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+    }
+    .game-card:active { transform: scale(0.975); }
+    @media (hover: hover) {
+      .game-card:hover { transform: translateY(-4px); }
+      .game-card:hover .card-img { transform: scale(1.04); }
+    }
+    .card-img { transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-    .game-card { transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), border-color 170ms ease; }
-    .game-card:active { transform: scale(0.97); }
-    @media (hover: hover) { .game-card:hover { transform: translateY(-3px); } }
-
-    .btn-tactile { transition: transform 110ms ease, opacity 140ms ease; user-select: none; -webkit-user-select: none; }
+    .btn-tactile { transition: transform 120ms ease, opacity 140ms ease; user-select: none; -webkit-user-select: none; }
     .btn-tactile:active { transform: scale(0.95); }
-
     .game-stage-surface { touch-action: none; user-select: none; -webkit-user-select: none; }
 
-    .mem-card-wrap { perspective: 700px; }
-    .mem-card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
-    .mem-card-wrap.flipped .mem-card-inner, .mem-card-wrap.matched .mem-card-inner { transform: rotateY(180deg); }
-    .mem-card-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
-    .mem-card-front { transform: rotateY(180deg); }
-
-    @keyframes modalIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-    .modal-animate { animation: modalIn 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-animate { animation: modalIn 220ms cubic-bezier(0.22, 1, 0.36, 1); }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-[var(--background)]/95 backdrop-blur-md border-b border-[var(--border)]">
-    <div class="max-w-5xl mx-auto px-3.5 sm:px-4 h-14 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+  <!-- Minimal Translucent Header -->
+  <header class="sticky top-0 z-30 bg-[var(--background)]/90 backdrop-blur-lg border-b border-[var(--border)]">
+    <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 text-white flex items-center justify-center shadow-md shrink-0">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="6" width="20" height="12" rx="4"></rect>
-            <path d="M6 12h4"></path><path d="M8 10v4"></path>
+            <path d="M6 12h4M8 10v4"></path>
             <circle cx="15.5" cy="11" r="1" fill="currentColor"></circle>
             <circle cx="18" cy="13" r="1" fill="currentColor"></circle>
           </svg>
         </div>
-        <div class="min-w-0">
-          <h1 class="text-base font-extrabold leading-tight truncate">يلا أركيد <span class="text-xs font-bold text-[var(--primary)]">100</span></h1>
-          <p class="text-xs text-[var(--muted-foreground)] leading-tight truncate">رتبتك: <strong id="header-rank">مبتدئ</strong></p>
+        <div>
+          <h1 class="text-base font-black leading-tight tracking-tight">يلا أركيد</h1>
+          <p class="text-xs text-[var(--muted-foreground)] leading-tight">رتبتك: <strong id="header-rank">مبتدئ</strong></p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-bold tabular-nums" title="مجموع نجومك">
-          <span class="text-[var(--warning)]">★</span>
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-extrabold tabular-nums">
+          <span class="text-amber-400">★</span>
           <span id="header-stars">0</span>
+          <span class="text-[var(--muted-foreground)] font-medium">/ 180</span>
         </div>
 
-        <button id="btn-theme-toggle" type="button" aria-label="تبديل المظهر" class="btn-tactile w-9 h-9 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center justify-center">
+        <button id="btn-theme-toggle" type="button" aria-label="تبديل المظهر" class="btn-tactile w-9 h-9 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center">
           <svg id="icon-sun" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
           </svg>
@@ -106,7 +95,7 @@
           </svg>
         </button>
 
-        <button id="btn-sound-toggle" type="button" aria-label="تبديل الصوت" class="btn-tactile w-9 h-9 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center justify-center">
+        <button id="btn-sound-toggle" type="button" aria-label="تبديل الصوت" class="btn-tactile w-9 h-9 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center">
           <svg id="icon-sound-on" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
           </svg>
@@ -118,104 +107,78 @@
     </div>
   </header>
 
-  <!-- Main Catalog -->
-  <main class="max-w-5xl mx-auto px-3.5 sm:px-4 py-4 pb-12 space-y-5">
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 py-5 pb-12 space-y-6">
 
-    <!-- Featured Spotlight -->
-    <section aria-label="لعبة مميزة" class="rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
-      <div class="p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-        <div class="space-y-2 flex-1 min-w-0">
-          <span class="inline-block px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold">100 لعبة · 1000 مستوى</span>
-          <h2 id="featured-title" class="text-xl sm:text-2xl font-extrabold tracking-tight">مقلاع القلعة</h2>
-          <p id="featured-desc" class="text-sm text-[var(--muted-foreground)] leading-relaxed max-w-lg"></p>
-          <div class="pt-1 flex flex-wrap items-center gap-2">
-            <button id="btn-play-featured" type="button" class="btn-tactile inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold">
-              <span>▶</span><span>العب دلوقتي</span>
-            </button>
-            <button id="btn-random-game" type="button" class="btn-tactile px-4 py-2.5 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-sm font-bold">
-              لعبة عشوائية
-            </button>
-            <span id="featured-meta" class="text-xs text-[var(--muted-foreground)] tabular-nums"></span>
-          </div>
+    <!-- Cinematic Full-Bleed Hero Banner -->
+    <section id="hero-card" class="relative rounded-3xl overflow-hidden border border-[var(--border)] shadow-xl aspect-[16/10] sm:aspect-[21/9]">
+      <img id="hero-img" src="assets/cover_fruit_blade.jpg" alt="لعبة مميزة" class="w-full h-full object-cover" />
+      <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10"></div>
+      <div class="absolute inset-x-0 bottom-0 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-white">
+        <div class="space-y-1.5 max-w-lg">
+          <span id="hero-tag" class="inline-block px-2.5 py-0.5 rounded-lg bg-white/15 backdrop-blur-md text-xs font-bold">لعبة مميزة</span>
+          <h2 id="hero-title" class="text-2xl sm:text-3xl font-black tracking-tight">سيف الفواكه</h2>
+          <p id="hero-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
         </div>
-        <div id="featured-art" class="w-full sm:w-52 h-32 sm:h-36 rounded-xl overflow-hidden shrink-0 border border-[var(--card-border)]"></div>
+        <button id="btn-hero-play" type="button" class="btn-tactile shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-sky-500 text-white text-sm font-black shadow-lg">
+          <span>▶</span><span>العب الآن</span>
+        </button>
       </div>
     </section>
 
-    <!-- Filters & Search -->
-    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        <button id="btn-fav-filter" type="button" class="btn-tactile whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--card)]">♥ المفضلة</button>
-        <div id="category-tabs" class="flex items-center gap-2"></div>
-      </div>
-      <div class="relative w-full sm:w-56 shrink-0">
-        <input id="search-input" type="search" placeholder="ابحث وسط 100 لعبة..." autocomplete="off"
-          class="w-full h-9 pr-9 pl-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
-        <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-      </div>
-    </section>
-
-    <!-- Recently Played -->
-    <section id="recent-section" class="hidden space-y-2">
-      <h2 class="text-sm font-bold text-[var(--muted-foreground)]">أكمل اللعب</h2>
-      <div id="recent-strip" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
-    </section>
-
-    <!-- 100 Games Grid -->
-    <section class="space-y-3">
+    <!-- 6 Handcrafted Studio Games Grid -->
+    <section class="space-y-3.5">
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-extrabold">مكتبة الألعاب</h2>
-        <span id="games-count" class="text-xs text-[var(--muted-foreground)] tabular-nums">100 لعبة</span>
+        <h2 class="text-lg font-black">الألعاب</h2>
+        <span class="text-xs text-[var(--muted-foreground)] font-semibold">6 ألعاب · 60 مستوى</span>
       </div>
-      <div id="games-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
-      <div id="empty-state" class="hidden py-10 text-center rounded-2xl bg-[var(--card)] border border-[var(--border)]">
-        <p class="text-sm font-bold">مفيش ألعاب مطابقة للبحث ده</p>
-        <button id="btn-reset-filter" type="button" class="btn-tactile mt-3 px-4 py-2 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold">عرض كل الألعاب</button>
-      </div>
+      <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
   </main>
 
-  <!-- Level Select Sheet Modal -->
-  <div id="level-modal" class="fixed inset-0 z-40 hidden bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-    <div class="modal-animate w-full max-w-md rounded-2xl bg-[var(--background)] border border-[var(--border)] p-4 space-y-4">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <h2 id="level-game-title" class="text-lg font-extrabold truncate">اختر المستوى</h2>
-          <p id="level-game-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+  <!-- Level Selector Bottom Sheet -->
+  <div id="level-modal" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="modal-animate w-full max-w-md rounded-3xl bg-[var(--background)] border border-[var(--border)] overflow-hidden shadow-2xl">
+      <div class="relative h-32 w-full overflow-hidden">
+        <img id="level-cover" src="" alt="" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[var(--background)] via-black/40 to-transparent"></div>
+        <button id="btn-close-levels" type="button" aria-label="إغلاق" class="btn-tactile absolute top-3 left-3 w-8 h-8 rounded-full bg-black/50 backdrop-blur-md text-white flex items-center justify-center text-sm font-bold">✕</button>
+        <div class="absolute bottom-2.5 right-4 left-4 text-white">
+          <h2 id="level-game-title" class="text-xl font-black drop-shadow"></h2>
+          <p id="level-game-sub" class="text-xs text-slate-200 drop-shadow"></p>
         </div>
-        <button id="btn-close-levels" type="button" class="btn-tactile w-8 h-8 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center justify-center text-sm font-bold">✕</button>
       </div>
-      <div id="level-grid" class="grid grid-cols-5 gap-2"></div>
-      <button id="btn-quick-play-level" type="button" class="btn-tactile w-full py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold">
-        العب المستوى 1
-      </button>
+      <div class="p-4 space-y-4">
+        <div id="level-grid" class="grid grid-cols-5 gap-2"></div>
+        <button id="btn-quick-play-level" type="button" class="btn-tactile w-full py-3 rounded-2xl bg-[var(--primary)] text-white text-sm font-black shadow-lg">
+          العب المستوى 1
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- Full-Screen Game Stage Modal -->
-  <div id="game-modal" class="fixed inset-0 z-50 hidden bg-[var(--background)] flex flex-col" role="dialog" aria-modal="true">
-    <div class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-3 py-2">
+  <!-- Full-Screen Game Stage -->
+  <div id="game-modal" class="fixed inset-0 z-50 hidden bg-[#090d14] text-white flex flex-col" role="dialog" aria-modal="true">
+    <div class="shrink-0 bg-[#111722] border-b border-white/10 px-3 py-2.5">
       <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 min-w-0">
-          <button id="btn-close-game" type="button" class="btn-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold shrink-0">
+          <button id="btn-close-game" type="button" class="btn-tactile inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs font-bold shrink-0">
             <span>❯</span><span>رجوع</span>
           </button>
-          <button id="btn-open-levels" type="button" class="btn-tactile px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-[var(--primary)] shrink-0">
+          <button id="btn-open-levels" type="button" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 text-xs font-extrabold shrink-0">
             <span id="stage-level-badge">م1</span>
           </button>
-          <h2 id="stage-game-title" class="text-sm font-bold truncate">اللعبة</h2>
+          <h2 id="stage-game-title" class="text-sm font-extrabold truncate"></h2>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <div class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs tabular-nums">
-            <span><strong id="hud-score">0</strong></span>
-            <span class="w-px h-3 bg-[var(--border)]"></span>
-            <span class="text-[var(--warning)]">★ <strong id="hud-best">0</strong></span>
+          <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-xs tabular-nums">
+            <strong id="hud-score">0</strong>
+            <span class="w-px h-3 bg-white/15"></span>
+            <span class="text-amber-400">★ <strong id="hud-best">0</strong></span>
           </div>
-          <button id="btn-stage-restart" type="button" aria-label="إعادة" class="btn-tactile w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-xs font-bold">↻</button>
-          <button id="btn-stage-pause" type="button" aria-label="إيقاف مؤقت" class="btn-tactile w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-center">
+          <button id="btn-stage-restart" type="button" aria-label="إعادة" class="btn-tactile w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-xs font-bold">↻</button>
+          <button id="btn-stage-pause" type="button" aria-label="إيقاف مؤقت" class="btn-tactile w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
             <span id="icon-pause" class="text-xs font-bold">❚❚</span>
             <span id="icon-resume" class="hidden text-xs font-bold">▶</span>
           </button>
@@ -223,7 +186,7 @@
       </div>
     </div>
 
-    <div class="shrink-0 py-1.5 px-3 text-center text-xs font-semibold text-[var(--muted-foreground)] bg-[var(--card)]/50 border-b border-[var(--border)]">
+    <div class="shrink-0 py-1.5 px-3 text-center text-xs font-semibold text-slate-300 bg-[#0d131d] border-b border-white/5">
       <span id="stage-goal"></span>
     </div>
 
@@ -232,14 +195,14 @@
     </div>
   </div>
 
-  <!-- Modular Core + Engines + 100-Game Catalog + App -->
+  <!-- Studio Core + 6 Handcrafted Games + App -->
   <script src="js/core.js"></script>
-  <script src="js/engines/physics-launch.js"></script>
-  <script src="js/engines/arcade-action.js"></script>
-  <script src="js/engines/pinball-stack.js"></script>
-  <script src="js/engines/puzzles-classic.js"></script>
-  <script src="js/engines/shooter-brain.js"></script>
-  <script src="js/catalog.js"></script>
+  <script src="js/games/fruit-blade.js"></script>
+  <script src="js/games/castle-siege.js"></script>
+  <script src="js/games/royal-drop.js"></script>
+  <script src="js/games/oasis-golf.js"></script>
+  <script src="js/games/hoops-pro.js"></script>
+  <script src="js/games/star-pilot.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
