@@ -470,7 +470,7 @@
         }
       }
 
-      // Ceiling & floor metallic decks
+      // Ceiling & floor metallic decks with bolts
       ctx.fillStyle = WCFG.ceil;
       ctx.fillRect(0, 0, W, ceilY);
       ctx.fillStyle = WCFG.trim;
@@ -480,11 +480,21 @@
       ctx.fillRect(0, floorY, W, H - floorY);
       ctx.fillStyle = WCFG.trim;
       ctx.fillRect(0, floorY, W, 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      const boltStep = 44;
+      const bOff = scrollX % boltStep;
+      for (let bx = -bOff; bx < W + boltStep; bx += boltStep) {
+        ctx.beginPath();
+        ctx.arc(bx, floorY + 14, 2.2, 0, Math.PI * 2);
+        ctx.arc(bx, ceilY - 12, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Finish portal gate
       const remPx = (targetDist - dist) / 0.24;
       if (remPx < W + 60) {
         const gx = heroX + remPx;
+        Draw.ambientGlow(ctx, gx, H * 0.5, 70, '#facc15', 0.36);
         ctx.fillStyle = '#facc15';
         ctx.fillRect(gx - 6, ceilY, 12, floorY - ceilY);
         ctx.font = 'bold 22px sans-serif';
@@ -494,12 +504,13 @@
     }
 
     function drawHazardsAndPickups() {
-      // Pickups
+      // Pickups with ambient glow halos
       for (const p of pickups) {
         const bob = Math.sin(p.phase) * 3;
         ctx.save();
         ctx.translate(p.x, p.y + bob);
         if (p.kind === 'coin') {
+          Draw.ambientGlow(ctx, 0, 0, 15, '#facc15', 0.32);
           Draw.glossySphere(ctx, 0, 0, 9.5, '#fef08a', '#facc15', '#ca8a04', false);
           ctx.fillStyle = '#78350f';
           ctx.font = 'bold 10px sans-serif';
@@ -507,10 +518,12 @@
           ctx.textBaseline = 'middle';
           ctx.fillText('★', 0, 0.5);
         } else if (p.kind === 'gem') {
+          Draw.ambientGlow(ctx, 0, 0, 22, '#38bdf8', 0.45);
           Draw.glossySphere(ctx, 0, 0, 12, '#bae6fd', '#38bdf8', '#0284c7', false);
           ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('💎', 0, 1);
         } else {
+          Draw.ambientGlow(ctx, 0, 0, 22, '#38bdf8', 0.42);
           ctx.fillStyle = 'rgba(56,189,248,0.34)';
           ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2; ctx.stroke();
@@ -520,22 +533,24 @@
         ctx.restore();
       }
 
-      // Laser barriers
+      // Laser barriers with emitter glow bloom
       for (const l of lasers) {
         const dx = Math.cos(l.angle) * l.halfLen;
         const dy = Math.sin(l.angle) * l.halfLen;
+        Draw.ambientGlow(ctx, l.x - dx, l.y - dy, 22, WCFG.laser, 0.38);
+        Draw.ambientGlow(ctx, l.x + dx, l.y + dy, 22, WCFG.laser, 0.38);
         ctx.save();
         ctx.strokeStyle = WCFG.laser;
-        ctx.lineWidth = 8 + Math.sin(l.pulse) * 2;
+        ctx.lineWidth = 10 + Math.sin(l.pulse) * 2.5;
         ctx.lineCap = 'round';
-        ctx.globalAlpha = 0.38;
+        ctx.globalAlpha = 0.42;
         ctx.beginPath(); ctx.moveTo(l.x - dx, l.y - dy); ctx.lineTo(l.x + dx, l.y + dy); ctx.stroke();
         ctx.globalAlpha = 1;
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.2;
         ctx.beginPath(); ctx.moveTo(l.x - dx, l.y - dy); ctx.lineTo(l.x + dx, l.y + dy); ctx.stroke();
-        Draw.glossySphere(ctx, l.x - dx, l.y - dy, 7, '#fde047', '#f59e0b', '#78350f', false);
-        Draw.glossySphere(ctx, l.x + dx, l.y + dy, 7, '#fde047', '#f59e0b', '#78350f', false);
+        Draw.glossySphere(ctx, l.x - dx, l.y - dy, 7.5, '#fde047', '#f59e0b', '#78350f', false);
+        Draw.glossySphere(ctx, l.x + dx, l.y + dy, 7.5, '#fde047', '#f59e0b', '#78350f', false);
         ctx.restore();
       }
 
@@ -543,6 +558,7 @@
       for (const ms of missiles) {
         if (!ms.fired) {
           const blink = Math.floor(ms.warn * 14) % 2 === 0;
+          Draw.ambientGlow(ctx, W - 20, ms.y, 26, '#ef4444', blink ? 0.55 : 0.25);
           ctx.fillStyle = blink ? '#ef4444' : '#f97316';
           ctx.beginPath(); ctx.roundRect(W - 34, ms.y - 14, 28, 28, 8); ctx.fill();
           ctx.fillStyle = '#ffffff';
@@ -551,11 +567,14 @@
           ctx.textBaseline = 'middle';
           ctx.fillText('!', W - 20, ms.y + 1);
         } else {
+          Draw.ambientGlow(ctx, ms.x + 16, ms.y, 22, '#fb923c', 0.45);
           ctx.save();
           ctx.translate(ms.x, ms.y);
           // Exhaust flame
           ctx.fillStyle = '#fb923c';
           ctx.beginPath(); ctx.moveTo(14, -5); ctx.lineTo(28, 0); ctx.lineTo(14, 5); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.moveTo(14, -2.5); ctx.lineTo(22, 0); ctx.lineTo(14, 2.5); ctx.closePath(); ctx.fill();
           // Missile body
           ctx.fillStyle = '#ef4444';
           ctx.beginPath(); ctx.roundRect(-14, -7, 28, 14, 7); ctx.fill();
@@ -584,22 +603,27 @@
 
       // Turbo or Shield aura
       if (turboTimer > 0) {
+        Draw.ambientGlow(ctx, 0, 0, 42, '#facc15', 0.5);
         ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(250,204,21,0.28)'; ctx.fill();
         ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.stroke();
       } else if (shield) {
+        Draw.ambientGlow(ctx, 0, 0, 36, '#38bdf8', 0.36);
         ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(56,189,248,0.22)'; ctx.fill();
         ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.5; ctx.stroke();
       }
 
-      // Twin golden jetpack on back
+      // Twin golden jetpack on back with glowing flame core
       ctx.fillStyle = '#eab308';
       ctx.beginPath(); ctx.roundRect(-17, -9, 10, 20, 4); ctx.fill();
       ctx.strokeStyle = '#a16207'; ctx.lineWidth = 1.5; ctx.stroke();
       if (thrusting || turboTimer > 0) {
+        Draw.ambientGlow(ctx, -12, 18, 22, '#fb923c', 0.55);
         ctx.fillStyle = '#f97316';
-        ctx.beginPath(); ctx.moveTo(-16, 11); ctx.lineTo(-12, 24 + Math.random() * 8); ctx.lineTo(-8, 11); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-16, 11); ctx.lineTo(-12, 25 + Math.random() * 8); ctx.lineTo(-8, 11); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.moveTo(-14, 11); ctx.lineTo(-12, 19 + Math.random() * 4); ctx.lineTo(-10, 11); ctx.closePath(); ctx.fill();
       }
 
       // Animated legs

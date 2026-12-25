@@ -465,17 +465,29 @@
       ctx.fillRect(0, 0, W, floorY);
 
       if (WCFG.night) {
-        ctx.fillStyle = 'rgba(255,255,255,0.65)';
-        for (let i = 0; i < 20; i++) {
+        ctx.fillStyle = 'rgba(255,255,255,0.72)';
+        for (let i = 0; i < 24; i++) {
           const sx = (i * 67 + 19) % W;
           const sy = (i * 43 + 22) % (floorY - 90);
           ctx.fillRect(sx, sy, 2, 2);
         }
+        Draw.ambientGlow(ctx, W * 0.82, 62, 54, '#bae6fd', 0.22);
+      } else {
+        // Warm sun glow & soft stylized clouds
+        Draw.ambientGlow(ctx, W * 0.18, 56, 68, '#fef08a', 0.35);
+        ctx.fillStyle = 'rgba(255,255,255,0.38)';
+        for (const [cx, cy, cr] of [[78, 72, 22], [215, 58, 26], [315, 86, 20]]) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+          ctx.arc(cx + cr * 0.8, cy + 4, cr * 0.72, 0, Math.PI * 2);
+          ctx.arc(cx - cr * 0.8, cy + 5, cr * 0.68, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      // Distant castle silhouette
+      // Distant castle silhouette with golden tower pennants
       ctx.fillStyle = WCFG.castle;
-      ctx.globalAlpha = 0.35;
+      ctx.globalAlpha = 0.42;
       ctx.fillRect(0, floorY - 46, W, 46);
       for (let x = 10; x < W; x += 56) {
         ctx.fillRect(x, floorY - 72, 28, 28);
@@ -485,21 +497,35 @@
         ctx.lineTo(x + 31, floorY - 72);
         ctx.closePath();
         ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(x + 14, floorY - 92);
+        ctx.lineTo(x + 24, floorY - 88);
+        ctx.lineTo(x + 14, floorY - 84);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = WCFG.castle;
       }
       ctx.globalAlpha = 1;
 
-      // Ground & stone floor
+      // Ground & cobblestone floor
       ctx.fillStyle = WCFG.ground;
       ctx.fillRect(0, floorY, W, 10);
       ctx.fillStyle = WCFG.stone;
       ctx.fillRect(0, floorY + 8, W, H - floorY - 8);
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1.2;
+      for (let x = 16; x < W; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, floorY + 8); ctx.lineTo(x, H); ctx.stroke();
+      }
     }
 
     function drawCrystalBoulder(r) {
+      Draw.ambientGlow(ctx, r.x, r.y, r.r * 1.55, r.pal.hi, r.flash > 0 ? 0.55 : 0.22);
       ctx.save();
       ctx.translate(r.x, r.y);
       ctx.rotate(r.rot);
-      const scale = r.flash > 0 ? 1.08 : 1;
+      const scale = r.flash > 0 ? 1.1 : 1;
       ctx.scale(scale, scale);
 
       // 8-sided faceted crystal polygon
@@ -507,27 +533,38 @@
       ctx.beginPath();
       for (let i = 0; i < sides; i++) {
         const ang = (i / sides) * Math.PI * 2;
-        const rad = r.r * (i % 2 === 0 ? 1.02 : 0.94);
+        const rad = r.r * (i % 2 === 0 ? 1.03 : 0.92);
         const px = Math.cos(ang) * rad;
         const py = Math.sin(ang) * rad;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.closePath();
 
-      const grad = ctx.createRadialGradient(-r.r * 0.3, -r.r * 0.3, r.r * 0.1, 0, 0, r.r);
+      const grad = ctx.createRadialGradient(-r.r * 0.3, -r.r * 0.3, r.r * 0.08, 0, 0, r.r);
       grad.addColorStop(0, r.flash > 0 ? '#ffffff' : r.pal.hi);
       grad.addColorStop(0.55, r.pal.mid);
       grad.addColorStop(1, r.pal.lo);
       ctx.fillStyle = grad;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Inner facet shine
+      // Inner crystal facet wireframe lines for gem depth
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * r.r * 0.88, Math.sin(a) * r.r * 0.88);
+      }
+      ctx.stroke();
+
+      // Specular facet glint
       ctx.beginPath();
       ctx.arc(-r.r * 0.28, -r.r * 0.28, r.r * 0.22, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.32)';
+      ctx.fillStyle = 'rgba(255,255,255,0.38)';
       ctx.fill();
       ctx.restore();
 
@@ -537,7 +574,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 3.5;
-      ctx.strokeStyle = 'rgba(15,23,42,0.75)';
+      ctx.strokeStyle = 'rgba(15,23,42,0.8)';
       ctx.strokeText(String(r.hp), r.x, r.y + 1);
       ctx.fillStyle = '#ffffff';
       ctx.fillText(String(r.hp), r.x, r.y + 1);
@@ -549,7 +586,12 @@
       ctx.save();
       ctx.translate(cannonX, floorY);
 
+      if (recoil > 1.8) {
+        Draw.ambientGlow(ctx, 0, -48 + recoil, 26, '#fef08a', 0.6);
+      }
+
       if (shield) {
+        Draw.ambientGlow(ctx, 0, -18, 38, '#38bdf8', 0.32);
         ctx.beginPath();
         ctx.arc(0, -18, 32, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(56,189,248,0.22)';

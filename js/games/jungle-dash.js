@@ -503,10 +503,26 @@
         }
       }
 
+      // Warm sunlit canopy light shafts sweeping across road
+      ctx.save();
+      ctx.fillStyle = WCFG.night ? 'rgba(125,211,252,0.06)' : 'rgba(254,249,195,0.11)';
+      for (let i = 0; i < 3; i++) {
+        const sy = ((i * 190 + scrollY * 0.35) % (H + 220)) - 110;
+        ctx.beginPath();
+        ctx.moveTo(roadX - 20, sy);
+        ctx.lineTo(roadX + roadW + 20, sy + 52);
+        ctx.lineTo(roadX + roadW + 20, sy + 94);
+        ctx.lineTo(roadX - 20, sy + 42);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
       // Finish Temple Arch when approaching
       const remPx = (targetDist - dist) / 0.24;
       if (remPx < H + 80) {
         const fy = runnerY - remPx;
+        Draw.ambientGlow(ctx, W * 0.5, fy, 68, '#facc15', 0.35);
         ctx.fillStyle = '#facc15';
         ctx.fillRect(roadX - 6, fy - 12, roadW + 12, 12);
         ctx.fillStyle = '#78350f';
@@ -524,48 +540,61 @@
         ctx.save();
         ctx.translate(ob.x, ob.y);
         if (ob.kind === 'log') {
-          // Fallen mossy tree log (jumpable)
-          const lw = laneW * 0.78;
-          ctx.fillStyle = 'rgba(0,0,0,0.28)';
-          ctx.beginPath(); ctx.roundRect(-lw / 2 + 2, 4, lw, 16, 8); ctx.fill();
+          // Fallen mossy tree log with bark texture & jump chevron
+          const lw = laneW * 0.80;
+          ctx.fillStyle = 'rgba(0,0,0,0.34)';
+          ctx.beginPath(); ctx.roundRect(-lw / 2 + 2, 5, lw, 16, 8); ctx.fill();
           const lg = ctx.createLinearGradient(0, -10, 0, 10);
-          lg.addColorStop(0, '#92400e');
-          lg.addColorStop(0.5, '#78350f');
+          lg.addColorStop(0, '#b45309');
+          lg.addColorStop(0.45, '#78350f');
           lg.addColorStop(1, '#451a03');
           ctx.fillStyle = lg;
           ctx.beginPath(); ctx.roundRect(-lw / 2, -9, lw, 18, 8); ctx.fill();
-          ctx.strokeStyle = '#d97706';
-          ctx.lineWidth = 1.5;
+          // Bark grain ridges
+          ctx.strokeStyle = 'rgba(254,215,170,0.28)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-lw * 0.36, -3); ctx.lineTo(lw * 0.32, -3);
+          ctx.moveTo(-lw * 0.28, 4); ctx.lineTo(lw * 0.36, 4);
           ctx.stroke();
-          // Moss spots & crisp jump chevron indicator
+          // Cut wood end-caps
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.ellipse(-lw / 2 + 4, 0, 3.5, 7, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(lw / 2 - 4, 0, 3.5, 7, 0, 0, Math.PI * 2); ctx.fill();
+          // Lush moss tufts & crisp jump chevron indicator
           ctx.fillStyle = '#22c55e';
-          ctx.beginPath(); ctx.arc(-lw * 0.24, -5, 4.5, 0, Math.PI * 2); ctx.arc(lw * 0.24, -4, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-lw * 0.24, -6, 5, 0, Math.PI * 2); ctx.arc(lw * 0.24, -5, 4.5, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#fef08a';
-          ctx.font = 'bold 11px sans-serif';
+          ctx.font = '900 11px sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('▲', 0, 0);
+          ctx.fillText('▲', 0, 0.5);
         } else {
-          // Ancient stone boulder / totem (dodge lanes)
-          Draw.glossySphere(ctx, 0, -4, 22, '#cbd5e1', '#64748b', '#1e293b', true);
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(0, -4, 12, 0, Math.PI * 2); ctx.stroke();
-          ctx.fillStyle = '#fbbf24';
-          ctx.font = 'bold 13px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('🗿', 0, -4);
+          // Carved temple stone totem with glowing emerald eyes
+          ctx.fillStyle = 'rgba(0,0,0,0.34)';
+          ctx.beginPath(); ctx.ellipse(0, 12, 22, 9, 0, 0, Math.PI * 2); ctx.fill();
+          Draw.stoneBlock(ctx, -20, -22, 40, 32, false);
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath(); ctx.roundRect(-16, -26, 32, 6, 3); ctx.fill();
+          // Glowing emerald totem eyes
+          Draw.ambientGlow(ctx, -7, -10, 9, '#34d399', 0.55);
+          Draw.ambientGlow(ctx, 7, -10, 9, '#34d399', 0.55);
+          ctx.fillStyle = '#6ee7b7';
+          ctx.beginPath(); ctx.arc(-7, -10, 3.2, 0, Math.PI * 2); ctx.arc(7, -10, 3.2, 0, Math.PI * 2); ctx.fill();
+          // Carved mouth grill
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.roundRect(-9, -2, 18, 5, 2); ctx.fill();
         }
         ctx.restore();
       }
 
-      // Pickups
+      // Pickups with soft golden/cyan glow halos
       for (const p of pickups) {
         const bob = Math.sin(p.phase) * 3;
         ctx.save();
         ctx.translate(p.x, p.y - p.z * 0.5 + bob);
         if (p.kind === 'coin') {
+          Draw.ambientGlow(ctx, 0, 0, 16, '#facc15', 0.32);
           Draw.glossySphere(ctx, 0, 0, 10, '#fef08a', '#facc15', '#ca8a04', false);
           ctx.fillStyle = '#78350f';
           ctx.font = 'bold 10px sans-serif';
@@ -573,10 +602,12 @@
           ctx.textBaseline = 'middle';
           ctx.fillText('★', 0, 0.5);
         } else if (p.kind === 'gem') {
+          Draw.ambientGlow(ctx, 0, 0, 22, '#38bdf8', 0.45);
           Draw.glossySphere(ctx, 0, 0, 12, '#bae6fd', '#38bdf8', '#0284c7', false);
           ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('💎', 0, 1);
         } else {
+          Draw.ambientGlow(ctx, 0, 0, 22, p.kind === 'magnet' ? '#f59e0b' : '#34d399', 0.42);
           ctx.fillStyle = p.kind === 'magnet' ? 'rgba(245,158,11,0.35)' : 'rgba(52,211,153,0.35)';
           ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
@@ -592,9 +623,9 @@
 
       // Ground shadow
       const shScale = Math.max(0.45, 1 - jumpZ * 0.008);
-      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
       ctx.beginPath();
-      ctx.ellipse(runnerX, runnerY + 14, 18 * shScale, 7 * shScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(runnerX, runnerY + 15, 19 * shScale, 7.5 * shScale, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.save();
@@ -604,41 +635,65 @@
 
       // Shield / Magnet aura
       if (shield) {
-        ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2);
+        Draw.ambientGlow(ctx, 0, 0, 34, '#34d399', 0.38);
+        ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(52,211,153,0.22)'; ctx.fill();
         ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = 2.5; ctx.stroke();
       } else if (magnetTimer > 0) {
-        ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(250,204,21,0.65)'; ctx.lineWidth = 2.2; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+        Draw.ambientGlow(ctx, 0, 0, 34, '#facc15', 0.35);
+        ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(250,204,21,0.75)'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
       }
 
-      // Animated running paws
-      const stride = jumpZ > 2 ? 4 : Math.sin(runPhase) * 6;
+      // Animated running paws with soft pads
+      const stride = jumpZ > 2 ? 5 : Math.sin(runPhase) * 6.5;
       ctx.fillStyle = '#d97706';
-      ctx.beginPath(); ctx.arc(-9, 10 + stride, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(9, 10 - stride, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-10, 10 + stride, 5.2, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(10, 10 - stride, 5.2, 6.5, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Tail
-      ctx.strokeStyle = '#b45309';
-      ctx.lineWidth = 3;
+      // Swishing lion tail with dark brown tuft
+      const tailWag = Math.sin(runPhase * 0.75) * 11;
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(0, 12);
-      ctx.quadraticCurveTo(Math.sin(runPhase * 0.7) * 12, 22, Math.sin(runPhase * 0.7) * 14, 26);
+      ctx.quadraticCurveTo(tailWag, 21, tailWag * 1.25, 25);
       ctx.stroke();
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath(); ctx.arc(tailWag * 1.25, 25, 3.6, 0, Math.PI * 2); ctx.fill();
 
-      // Fluffy mane & body
-      Draw.glossySphere(ctx, 0, 2, 16, '#fcd34d', '#f59e0b', '#b45309', false);
-      // Red bandana scarf
+      // Golden lion body
+      Draw.glossySphere(ctx, 0, 3, 15.5, '#fde68a', '#f59e0b', '#b45309', false);
+
+      // Fluttering red adventure bandana + ribbon tails
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(-4, 5); ctx.lineTo(-10 - tailWag * 0.3, 17); ctx.lineTo(-2, 14); ctx.closePath();
+      ctx.moveTo(4, 5); ctx.lineTo(10 - tailWag * 0.3, 17); ctx.lineTo(2, 14); ctx.closePath();
+      ctx.fill();
       ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.roundRect(-13, 3, 26, 6, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-14, 1, 28, 6.5, 3.2); ctx.fill();
 
-      // Lion cub head & cute ears (facing forward up the path)
-      ctx.fillStyle = '#d97706';
-      ctx.beginPath(); ctx.arc(-11, -13, 5.5, 0, Math.PI * 2); ctx.arc(11, -13, 5.5, 0, Math.PI * 2); ctx.fill();
-      Draw.glossySphere(ctx, 0, -8, 13, '#fde68a', '#fbbf24', '#d97706', false);
-      // Tuft of mane on top
+      // Rounded lion ears with warm inner ear accent
+      for (const sx of [-11, 11]) {
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath(); ctx.arc(sx, -15, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath(); ctx.arc(sx, -15, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      // Fluffy mane collar around head
       ctx.fillStyle = '#b45309';
-      ctx.beginPath(); ctx.moveTo(-4, -20); ctx.lineTo(0, -26); ctx.lineTo(4, -20); ctx.closePath(); ctx.fill();
+      for (let m = 0; m < 8; m++) {
+        const ang = (m / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(ang) * 11, -9 + Math.sin(ang) * 10, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Lion cub head & spiky tuft
+      Draw.glossySphere(ctx, 0, -9, 12.5, '#fef3c7', '#fbbf24', '#d97706', false);
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath(); ctx.moveTo(-4.5, -20); ctx.lineTo(0, -27); ctx.lineTo(4.5, -20); ctx.closePath(); ctx.fill();
 
       ctx.restore();
     }

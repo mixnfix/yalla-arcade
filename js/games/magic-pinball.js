@@ -504,47 +504,77 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Ornate border frame
+      // Ornate starlit palace floor medallion & radial filigree
+      ctx.save();
+      ctx.translate(W * 0.5, (playT + flipY) * 0.5);
+      Draw.ambientGlow(ctx, 0, 0, W * 0.44, WCFG.trim, 0.10);
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 104, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 68, Math.sin(a) * 68);
+        ctx.lineTo(Math.cos(a) * 104, Math.sin(a) * 104);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Ornate border frame with inner specular trim
       ctx.strokeStyle = WCFG.rail;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.roundRect(playL, playT, playR - playL, H - playT - 8, 18);
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(playL + 2, playT + 2, playR - playL - 4, H - playT - 12, 16);
+      ctx.stroke();
 
-      // Static guide rails & slingshots
+      // Static guide rails & glowing slingshots
       for (const w of walls) {
         ctx.strokeStyle = w.kicker ? WCFG.trim : WCFG.rail;
-        ctx.lineWidth = w.kicker ? 6 : 5;
+        ctx.lineWidth = w.kicker ? 7 : 5.5;
         ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(w.x1, w.y1);
+        ctx.lineTo(w.x2, w.y2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(w.x1, w.y1);
         ctx.lineTo(w.x2, w.y2);
         ctx.stroke();
       }
 
-      // Top Royal Shield Targets
+      // Top Royal Shield Targets with glow when active
       for (const t of targets) {
-        ctx.fillStyle = t.hit ? 'rgba(255,255,255,0.2)' : '#facc15';
+        if (!t.hit) Draw.ambientGlow(ctx, t.x, t.y, 18, '#facc15', 0.35);
+        ctx.fillStyle = t.hit ? 'rgba(255,255,255,0.18)' : '#facc15';
         ctx.beginPath();
-        ctx.roundRect(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, 4);
+        ctx.roundRect(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, 4.5);
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.4;
         ctx.stroke();
       }
 
-      // Crystal Pop Bumpers
+      // Crystal Pop Bumpers with neon ambient glow halos
       for (const b of bumpers) {
-        const sc = b.flash > 0 ? 1.16 : 1;
+        const sc = b.flash > 0 ? 1.18 : 1;
+        Draw.ambientGlow(ctx, b.x, b.y, b.r * (b.flash > 0 ? 2.4 : 1.75), b.pal[0], b.flash > 0 ? 0.6 : 0.3);
         ctx.save();
         ctx.translate(b.x, b.y);
         ctx.scale(sc, sc);
         Draw.glossySphere(ctx, 0, 0, b.r, b.flash > 0 ? '#ffffff' : b.pal[0], b.pal[1], b.pal[2], true);
-        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)';
         ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(0, 0, b.r * 0.62, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, b.r * 0.64, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 11px sans-serif';
+        ctx.font = '900 11px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(String(b.pts), 0, 0.5);

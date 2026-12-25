@@ -356,14 +356,7 @@
       ctx.fillStyle = WCFG.frame;
       ctx.fillRect(0, 0, W, H);
 
-      // Ornate border around grid
-      ctx.strokeStyle = WCFG.frameHi;
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.roundRect(ox - 3, oy - 3, boardSize + 6, boardSize + 6, 10);
-      ctx.stroke();
-
-      // Checkered tiles
+      // Checkered tiles with subtle bevel
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           ctx.fillStyle = (r + c) % 2 === 0 ? WCFG.tileA : WCFG.tileB;
@@ -371,45 +364,67 @@
         }
       }
 
-      // Stone pillar obstacles
+      // Warm golden corner lantern ambient glows
+      Draw.ambientGlow(ctx, ox + 12, oy + 12, 54, '#fde047', 0.22);
+      Draw.ambientGlow(ctx, ox + boardSize - 12, oy + 12, 54, '#fde047', 0.22);
+      Draw.ambientGlow(ctx, ox + 12, oy + boardSize - 12, 54, '#fde047', 0.18);
+      Draw.ambientGlow(ctx, ox + boardSize - 12, oy + boardSize - 12, 54, '#fde047', 0.18);
+
+      // Ornate double-beveled border around grid
+      ctx.strokeStyle = WCFG.frameHi;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(ox - 3, oy - 3, boardSize + 6, boardSize + 6, 10);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(ox - 1, oy - 1, boardSize + 2, boardSize + 2, 8);
+      ctx.stroke();
+
+      // Stone pillar obstacles with 3D top bevel & shadow
       for (const w of walls) {
-        const wx = ox + w.c * cell + 2;
-        const wy = oy + w.r * cell + 2;
-        const ws = cell - 4;
+        const wx = ox + w.c * cell + 1.5;
+        const wy = oy + w.r * cell + 1.5;
+        const ws = cell - 3;
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath(); ctx.roundRect(wx + 2, wy + 3, ws, ws, 5); ctx.fill();
         const wg = ctx.createLinearGradient(wx, wy, wx, wy + ws);
         wg.addColorStop(0, WCFG.wallTop);
         wg.addColorStop(1, WCFG.wallBot);
         ctx.fillStyle = wg;
         ctx.beginPath(); ctx.roundRect(wx, wy, ws, ws, 5); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
         ctx.lineWidth = 1.4;
         ctx.stroke();
       }
 
-      // Shiny red Apple
+      // Shiny red Apple with warm highlight glow
       if (apple) {
         const ax = ox + (apple.c + 0.5) * cell;
         const ay = oy + (apple.r + 0.5) * cell;
         const pulse = 1 + Math.sin(animT * 6) * 0.08;
+        Draw.ambientGlow(ctx, ax, ay, cell * 0.9, '#fb7185', 0.32);
         ctx.save();
         ctx.translate(ax, ay);
         ctx.scale(pulse, pulse);
-        Draw.glossySphere(ctx, 0, 1, cell * 0.39, '#fca5a5', '#ef4444', '#991b1b', true);
+        Draw.glossySphere(ctx, 0, 1, cell * 0.40, '#fca5a5', '#ef4444', '#991b1b', true);
         // Green leaf
         ctx.fillStyle = '#4ade80';
-        ctx.beginPath(); ctx.ellipse(3, -cell * 0.38, 4.5, 2.2, -0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(3, -cell * 0.38, 4.8, 2.3, -0.5, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
-      // Bonus Golden Crown
+      // Bonus Golden Crown with radiant bloom
       if (crown) {
         const cx = ox + (crown.c + 0.5) * cell;
         const cy = oy + (crown.r + 0.5) * cell;
         const pulse = 1 + Math.sin(animT * 9) * 0.12;
+        Draw.ambientGlow(ctx, cx, cy, cell * 1.15, '#facc15', 0.5);
         ctx.save();
         ctx.translate(cx, cy);
         ctx.scale(pulse, pulse);
-        ctx.fillStyle = 'rgba(250,204,21,0.28)';
+        ctx.fillStyle = 'rgba(250,204,21,0.32)';
         ctx.beginPath(); ctx.arc(0, 0, cell * 0.48, 0, Math.PI * 2); ctx.fill();
         ctx.font = `${Math.round(cell * 0.72)}px sans-serif`;
         ctx.textAlign = 'center';

@@ -507,19 +507,21 @@
     function drawFeatures() {
       // Ramps
       for (const rm of ramps) {
+        Draw.ambientGlow(ctx, rm.x, rm.y, 32, '#38bdf8', 0.30);
         ctx.save();
         ctx.translate(rm.x, rm.y);
         const rg = ctx.createLinearGradient(0, -rm.h / 2, 0, rm.h / 2);
-        rg.addColorStop(0, '#38bdf8');
+        rg.addColorStop(0, '#0284c7');
+        rg.addColorStop(0.5, '#38bdf8');
         rg.addColorStop(1, '#e0f2fe');
         ctx.fillStyle = rg;
         ctx.beginPath(); ctx.roundRect(-rm.w / 2, -rm.h / 2, rm.w, rm.h, 6);
         ctx.fill();
-        ctx.strokeStyle = '#0284c7';
+        ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2;
         ctx.stroke();
-        ctx.fillStyle = '#0369a1';
-        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 12px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('▲▲▲', 0, 1);
@@ -530,36 +532,37 @@
       for (const g of gates) {
         const lx = g.cx - g.w / 2;
         const rx = g.cx + g.w / 2;
-        // Faint guide line between poles
         ctx.save();
         ctx.strokeStyle = g.color;
-        ctx.globalAlpha = g.passed ? 0.15 : 0.32;
+        ctx.globalAlpha = g.passed ? 0.14 : 0.38;
         ctx.setLineDash([5, 5]);
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.moveTo(lx, g.y);
         ctx.lineTo(rx, g.y);
         ctx.stroke();
         ctx.restore();
 
-        // Left & Right flag poles
         for (const px of [lx, rx]) {
+          ctx.fillStyle = 'rgba(15,23,42,0.22)';
+          ctx.beginPath(); ctx.ellipse(px, g.y + 3, 6, 2.5, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#334155';
-          ctx.fillRect(px - 2, g.y - 24, 4, 26);
+          ctx.fillRect(px - 2, g.y - 25, 4, 27);
           ctx.fillStyle = g.color;
           ctx.beginPath();
-          ctx.moveTo(px + 2, g.y - 24);
-          ctx.lineTo(px + 18, g.y - 18);
+          ctx.moveTo(px + 2, g.y - 25);
+          ctx.lineTo(px + 19, g.y - 19);
           ctx.lineTo(px + 2, g.y - 12);
           ctx.closePath();
           ctx.fill();
         }
       }
 
-      // Golden medals
+      // Golden medals with warm glow halo
       for (const md of medals) {
         const bob = Math.sin(md.phase) * 2.5;
-        Draw.glossySphere(ctx, md.x, md.y + bob, md.r, '#fde047', '#fde047', '#ca8a04', false);
+        Draw.ambientGlow(ctx, md.x, md.y + bob, 18, '#facc15', 0.36);
+        Draw.glossySphere(ctx, md.x, md.y + bob, md.r, '#fef08a', '#facc15', '#ca8a04', false);
         ctx.fillStyle = '#78350f';
         ctx.font = 'bold 10px sans-serif';
         ctx.textAlign = 'center';
@@ -571,33 +574,36 @@
       for (const ob of obstacles) {
         ctx.save();
         ctx.translate(ob.x, ob.y);
-        // Drop shadow
-        ctx.fillStyle = 'rgba(15,23,42,0.18)';
+        ctx.fillStyle = 'rgba(15,23,42,0.22)';
         ctx.beginPath();
-        ctx.ellipse(0, 10, ob.r * 0.95, ob.r * 0.45, 0, 0, Math.PI * 2);
+        ctx.ellipse(2, 10, ob.r * 1.02, ob.r * 0.45, 0, 0, Math.PI * 2);
         ctx.fill();
 
         if (ob.kind === 'tree') {
           ctx.fillStyle = '#78350f';
-          ctx.fillRect(-3, 2, 6, 9);
+          ctx.fillRect(-3.5, 2, 7, 9);
           ctx.fillStyle = WCFG.treeDark;
-          ctx.beginPath(); ctx.moveTo(-16, 4); ctx.lineTo(0, -18); ctx.lineTo(16, 4); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-17, 4); ctx.lineTo(0, -18); ctx.lineTo(17, 4); ctx.closePath(); ctx.fill();
           ctx.fillStyle = WCFG.treeMid;
-          ctx.beginPath(); ctx.moveTo(-13, -4); ctx.lineTo(0, -24); ctx.lineTo(13, -4); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(0, -25); ctx.lineTo(14, -4); ctx.closePath(); ctx.fill();
           ctx.fillStyle = WCFG.treeSnow;
-          ctx.beginPath(); ctx.moveTo(-7, -14); ctx.lineTo(0, -25); ctx.lineTo(7, -14); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-8, -14); ctx.lineTo(0, -26); ctx.lineTo(8, -14); ctx.closePath(); ctx.fill();
         } else if (ob.kind === 'rock') {
-          Draw.glossySphere(ctx, 0, -2, 13, '#94a3b8', '#94a3b8', '#475569', false);
+          Draw.glossySphere(ctx, 0, -2, 13.5, '#cbd5e1', '#94a3b8', '#475569', false);
           ctx.fillStyle = '#f8fafc';
-          ctx.beginPath(); ctx.arc(-3, -7, 6, Math.PI, 0); ctx.fill();
+          ctx.beginPath(); ctx.arc(-3, -7, 6.5, Math.PI, 0); ctx.fill();
         } else {
-          // Cute Snowman
-          Draw.glossySphere(ctx, 0, 2, 11, '#ffffff', '#ffffff', '#cbd5e1', false);
-          Draw.glossySphere(ctx, 0, -10, 7.5, '#ffffff', '#ffffff', '#cbd5e1', false);
+          // Detailed cute Snowman with eyes, buttons, carrot nose & scarf
+          Draw.glossySphere(ctx, 0, 2, 11, '#ffffff', '#f1f5f9', '#cbd5e1', false);
+          Draw.glossySphere(ctx, 0, -10, 7.8, '#ffffff', '#f1f5f9', '#cbd5e1', false);
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(-2.5, -12, 1.3, 0, Math.PI * 2); ctx.arc(2.5, -12, 1.3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 1, 1.3, 0, Math.PI * 2); ctx.arc(0, 5, 1.3, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#f97316';
-          ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, -8); ctx.lineTo(0, -7); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7.5, -8.5); ctx.lineTo(0, -7); ctx.closePath(); ctx.fill();
           ctx.fillStyle = '#ef4444';
-          ctx.fillRect(-7, -4, 14, 3);
+          ctx.fillRect(-7.5, -4.5, 15, 3.2);
+          ctx.fillRect(3, -3, 3, 7);
         }
         ctx.restore();
       }

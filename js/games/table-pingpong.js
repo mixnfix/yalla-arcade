@@ -404,19 +404,39 @@
       ctx.fillStyle = fl;
       ctx.fillRect(0, 0, W, H);
 
+      // Overhead arena spotlight cones & soft crowd bokeh lights
+      Draw.ambientGlow(ctx, W * 0.25, 32, 130, '#38bdf8', 0.16);
+      Draw.ambientGlow(ctx, W * 0.75, 32, 130, '#fde047', 0.16);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      for (let i = 0; i < 12; i++) {
+        ctx.beginPath();
+        ctx.arc(18 + i * (W / 12), 56 + (i % 2) * 8, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       // Perspective table trapezoid
       const tl = tableToScreen(-1, 0);
       const tr = tableToScreen(1, 0);
       const br = tableToScreen(1, 1);
       const bl = tableToScreen(-1, 1);
 
-      // Table edge thickness
+      // Soft floor shadow under table
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.beginPath();
+      ctx.moveTo(bl.x - 10, bl.y + 18);
+      ctx.lineTo(br.x + 10, br.y + 18);
+      ctx.lineTo(tr.x + 6, tr.y + 14);
+      ctx.lineTo(tl.x - 6, tl.y + 14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Table edge thickness with metallic trim
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       ctx.moveTo(bl.x, bl.y);
       ctx.lineTo(br.x, br.y);
-      ctx.lineTo(br.x, br.y + 12);
-      ctx.lineTo(bl.x, bl.y + 12);
+      ctx.lineTo(br.x, br.y + 13);
+      ctx.lineTo(bl.x, bl.y + 13);
       ctx.closePath();
       ctx.fill();
 
@@ -433,9 +453,23 @@
       ctx.closePath();
       ctx.fill();
 
+      // Diagonal studio reflection sheen across table top
+      ctx.save();
+      ctx.clip();
+      const sheen = ctx.createLinearGradient(tl.x, tl.y, br.x, br.y);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+      sheen.addColorStop(0.42, 'rgba(255,255,255,0.03)');
+      sheen.addColorStop(0.58, 'rgba(255,255,255,0.11)');
+      sheen.addColorStop(1, 'rgba(0,0,0,0.08)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, tblTopY, W, tblBotY - tblTopY);
+      ctx.restore();
+
       // Crisp white court borders & center line
       ctx.strokeStyle = WCFG.line;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(tl.x, tl.y); ctx.lineTo(tr.x, tr.y); ctx.lineTo(br.x, br.y); ctx.lineTo(bl.x, bl.y); ctx.closePath();
       ctx.stroke();
 
       ctx.lineWidth = 1.8;
@@ -444,21 +478,31 @@
       ctx.lineTo(W * 0.5, tblBotY);
       ctx.stroke();
 
-      // Net across center
+      // Woven mesh net across center
       const nl = tableToScreen(-1.05, 0.5);
       const nr = tableToScreen(1.05, 0.5);
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      ctx.fillRect(nl.x, nl.y - 16, nr.x - nl.x, 16);
+      const netW = nr.x - nl.x;
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(nl.x, nl.y - 16, netW, 16);
+      ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = nl.x + 8; x < nr.x; x += 10) {
+        ctx.moveTo(x, nl.y - 16); ctx.lineTo(x, nl.y);
+      }
+      ctx.moveTo(nl.x, nl.y - 8); ctx.lineTo(nr.x, nl.y - 8);
+      ctx.stroke();
+      // White top net tape
       ctx.strokeStyle = WCFG.net;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(nl.x, nl.y - 16);
       ctx.lineTo(nr.x, nl.y - 16);
       ctx.stroke();
-      // Net posts
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(nl.x - 3, nl.y - 19, 6, 21);
-      ctx.fillRect(nr.x - 3, nl.y - 19, 6, 21);
+      // Metallic net posts
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(nl.x - 3.5, nl.y - 20, 7, 22);
+      ctx.fillRect(nr.x - 3.5, nl.y - 20, 7, 22);
     }
 
     function drawPaddle(nx, ny, isPlayer) {
@@ -467,19 +511,32 @@
       const ph = (isPlayer ? 15 : 11) * p.scale;
       ctx.save();
       ctx.translate(p.x, p.y);
-      // Wooden handle
-      ctx.fillStyle = '#d97706';
+      if (isPlayer && smashArmed) Draw.ambientGlow(ctx, 0, 0, pw * 0.9, '#fb923c', 0.45);
+      // Soft drop shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.30)';
+      ctx.beginPath(); ctx.ellipse(2, 6, pw * 0.52, ph * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+      // Wooden handle with highlight
+      const hg = ctx.createLinearGradient(-5 * p.scale, 0, 5 * p.scale, 0);
+      hg.addColorStop(0, '#92400e'); hg.addColorStop(0.5, '#f59e0b'); hg.addColorStop(1, '#78350f');
+      ctx.fillStyle = hg;
       ctx.beginPath();
-      ctx.roundRect(-5 * p.scale, isPlayer ? 4 : -14 * p.scale, 10 * p.scale, 14 * p.scale, 3);
+      ctx.roundRect(-5 * p.scale, isPlayer ? 4 : -14 * p.scale, 10 * p.scale, 14 * p.scale, 3.5);
       ctx.fill();
-      // Rubber blade
-      const col = isPlayer ? (smashArmed ? '#f97316' : '#ef4444') : '#1e293b';
-      ctx.fillStyle = col;
+      // Glossy rubber blade gradient
+      const bg = ctx.createRadialGradient(-pw * 0.16, -ph * 0.2, 2, 0, 0, pw * 0.6);
+      if (isPlayer) {
+        bg.addColorStop(0, smashArmed ? '#fed7aa' : '#fca5a5');
+        bg.addColorStop(0.55, smashArmed ? '#f97316' : '#ef4444');
+        bg.addColorStop(1, smashArmed ? '#c2410c' : '#991b1b');
+      } else {
+        bg.addColorStop(0, '#64748b'); bg.addColorStop(0.5, '#1e293b'); bg.addColorStop(1, '#020617');
+      }
+      ctx.fillStyle = bg;
       ctx.beginPath();
       ctx.ellipse(0, 0, pw * 0.55, ph * 0.72, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = isPlayer ? '#fde047' : '#38bdf8';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.4;
       ctx.stroke();
       ctx.restore();
     }

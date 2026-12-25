@@ -487,20 +487,38 @@
       ctx.fillStyle = '#0b1120';
       ctx.fillRect(0, 0, W, H);
 
-      // Mahogany / wooden outer rail frame
+      // Mahogany / wooden outer rail frame with inner sheen
       const rg = ctx.createLinearGradient(0, tblT - rail, 0, tblB + rail);
       rg.addColorStop(0, WCFG.railA);
-      rg.addColorStop(1, WCFG.railB);
+      rg.addColorStop(0.5, WCFG.railB);
+      rg.addColorStop(1, WCFG.railA);
       ctx.fillStyle = rg;
       ctx.beginPath();
       ctx.roundRect(tblL - rail, tblT - rail, tblW + rail * 2, tblH + rail * 2, 18);
       ctx.fill();
       ctx.strokeStyle = WCFG.trim;
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.6;
       ctx.stroke();
 
-      // Felt playing surface
-      const fg = ctx.createRadialGradient(W * 0.5, (tblT + tblB) * 0.5, 20, W * 0.5, (tblT + tblB) * 0.5, tblH * 0.65);
+      // Classic brass diamond rail sights inlaid on mahogany rails
+      ctx.fillStyle = '#fde68a';
+      const drawDiamond = (dx, dy) => {
+        ctx.beginPath();
+        ctx.moveTo(dx, dy - 3.2); ctx.lineTo(dx + 3.2, dy);
+        ctx.lineTo(dx, dy + 3.2); ctx.lineTo(dx - 3.2, dy);
+        ctx.closePath(); ctx.fill();
+      };
+      for (const f of [0.25, 0.5, 0.75]) {
+        drawDiamond(tblL + tblW * f, tblT - rail * 0.5);
+        drawDiamond(tblL + tblW * f, tblB + rail * 0.5);
+      }
+      for (const f of [0.22, 0.78]) {
+        drawDiamond(tblL - rail * 0.5, tblT + tblH * f);
+        drawDiamond(tblR + rail * 0.5, tblT + tblH * f);
+      }
+
+      // Felt playing surface with warm overhead pool-hall lamp glow
+      const fg = ctx.createRadialGradient(W * 0.5, (tblT + tblB) * 0.45, 18, W * 0.5, (tblT + tblB) * 0.5, tblH * 0.68);
       fg.addColorStop(0, WCFG.feltA);
       fg.addColorStop(1, WCFG.feltB);
       ctx.fillStyle = fg;
@@ -508,22 +526,34 @@
       ctx.roundRect(tblL, tblT, tblW, tblH, 8);
       ctx.fill();
 
+      // Soft overhead club spotlight bloom on felt center
+      Draw.ambientGlow(ctx, W * 0.5, (tblT + tblB) * 0.44, tblW * 0.56, '#fef9c3', 0.14);
+
+      // Inner cushion drop shadow around felt perimeter
+      ctx.strokeStyle = 'rgba(0,0,0,0.36)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(tblL + 1, tblT + 1, tblW - 2, tblH - 2, 7);
+      ctx.stroke();
+
       // Subtle baulk line & foot spot
-      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(tblL + 8, cueHome.y);
       ctx.lineTo(tblR - 8, cueHome.y);
       ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath(); ctx.arc(W * 0.5, tblT + tblH * 0.34, 2.8, 0, Math.PI * 2); ctx.fill();
 
-      // 6 pockets
+      // 6 gleaming brass-rimmed pockets
       for (const pk of pockets) {
         ctx.beginPath();
-        ctx.arc(pk.x, pk.y, pocketR + 2.5, 0, Math.PI * 2);
+        ctx.arc(pk.x, pk.y, pocketR + 3, 0, Math.PI * 2);
         ctx.fillStyle = WCFG.trim;
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(pk.x, pk.y, pocketR - 1, 0, Math.PI * 2);
+        ctx.arc(pk.x, pk.y, pocketR - 0.5, 0, Math.PI * 2);
         ctx.fillStyle = '#020617';
         ctx.fill();
       }

@@ -511,15 +511,37 @@
       ctx.closePath();
       ctx.fill();
 
+      // Distant parallax swimming fish school silhouettes
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      for (let i = 0; i < 6; i++) {
+        const fxX = ((i * 115 - (scrollBg * 0.34) % 690) + 690) % 690 - 40;
+        const fxY = 92 + (i % 3) * 85 + Math.sin(scrollBg * 0.02 + i) * 12;
+        ctx.beginPath();
+        ctx.ellipse(fxX, fxY, 10, 5, 0, 0, Math.PI * 2);
+        ctx.moveTo(fxX + 8, fxY); ctx.lineTo(fxX + 15, fxY - 5); ctx.lineTo(fxX + 15, fxY + 5);
+        ctx.fill();
+      }
+
+      // Shimmering seabed caustic highlights
+      ctx.strokeStyle = 'rgba(186,230,253,0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 22) {
+        const wy = floorY + 2 + Math.sin((x + scrollBg * 0.8) * 0.05) * 4;
+        if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+
       // Decor silhouettes
       for (let i = 0; i < 7; i++) {
         const cx = ((i * 90 - (scrollBg * 0.55) % 630) + 630) % 630 - 40;
         ctx.fillStyle = i % 2 === 0 ? WCFG.coral1 : WCFG.coral2;
-        ctx.globalAlpha = 0.72;
+        ctx.globalAlpha = 0.78;
         if (WCFG.crystal) {
+          Draw.ambientGlow(ctx, cx, floorY - 14, 24, WCFG.coral1, 0.28);
           ctx.beginPath();
           ctx.moveTo(cx - 8, floorY + 4);
-          ctx.lineTo(cx, floorY - 26 - (i % 3) * 8);
+          ctx.lineTo(cx, floorY - 28 - (i % 3) * 8);
           ctx.lineTo(cx + 8, floorY + 4);
           ctx.closePath();
           ctx.fill();
@@ -532,25 +554,27 @@
       }
       ctx.globalAlpha = 1;
 
-      // Ambient bubbles
-      ctx.strokeStyle = 'rgba(224,242,254,0.45)';
+      // Ambient bubbles with tiny specular glint
+      ctx.strokeStyle = 'rgba(224,242,254,0.52)';
       ctx.lineWidth = 1.2;
       for (const b of bubbles) {
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.beginPath();
+        ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, Math.max(0.8, b.r * 0.25), 0, Math.PI * 2);
+        ctx.fill();
       }
 
       // Finish Treasure Gate when close
       const remPx = (targetDist - dist) / 0.24;
       if (remPx < W + 60) {
         const gx = subX + remPx;
+        Draw.ambientGlow(ctx, gx, H * 0.5, 72, '#facc15', 0.36);
         ctx.save();
         ctx.fillStyle = '#facc15';
-        ctx.shadowColor = '#facc15';
-        ctx.shadowBlur = 16;
         ctx.fillRect(gx - 8, topSafe - 16, 16, bottomSafe - topSafe + 32);
-        ctx.shadowBlur = 0;
         ctx.font = 'bold 24px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('👑', gx, topSafe - 22);
@@ -565,8 +589,12 @@
       const tilt = Phys.clamp(subVy * 0.0011, -0.28, 0.28);
       ctx.rotate(tilt);
 
+      // Warm headlight ambient bloom
+      Draw.ambientGlow(ctx, 32, 4, 34, '#fef08a', 0.24);
+
       // Shield bubble aura
       if (shield) {
+        Draw.ambientGlow(ctx, 0, 0, 40, '#38bdf8', 0.35);
         ctx.beginPath();
         ctx.arc(0, 0, 34, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(56,189,248,0.22)';
