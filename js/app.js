@@ -63,6 +63,16 @@
       worlds: ['مدار زحل', 'سديم الزمرد', 'المجرة الحمراء']
     },
     {
+      id: 'turbo-buggy',
+      section: 'adventure',
+      title: 'سباق التلال',
+      badge: '🏎️ سباق وقفزات',
+      control: 'بنزين وفرامل',
+      desc: 'قُد عربية التلال بفيزياء المساعدين والشقلبات عبر الأهرامات وجبال الثلج وسطح القمر!',
+      cover: 'assets/cover_turbo_buggy.jpg',
+      worlds: ['صحراء الأهرامات', 'جبال الثلج', 'سطح القمر']
+    },
+    {
       id: 'castle-siege',
       section: 'kingdom',
       title: 'حصار القلعة',
@@ -83,6 +93,16 @@
       worlds: ['المطبخ المشمس', 'بستان الصيف', 'قصر الحلوى']
     },
     {
+      id: 'ocean-pop',
+      section: 'kingdom',
+      title: 'فقاعات المحيط',
+      badge: '🫧 ألغاز المحيط',
+      control: 'تصويب وإطلاق',
+      desc: 'فجّر الفقاعات المتطابقة بمدفع اللؤلؤ مع فقاعة قوس قزح والقنبلة وإسقاط العناقيد الضخمة!',
+      cover: 'assets/cover_ocean_pop.jpg',
+      worlds: ['الشعاب المرجانية', 'السفينة الغارقة', 'قصر أتلانتس']
+    },
+    {
       id: 'oasis-golf',
       section: 'sports',
       title: 'جولف الواحة',
@@ -101,16 +121,26 @@
       desc: 'سدد عبر الحلقة الذهبية ×2 واشعل الكرة في 3 ملاعب عالمية من الغروب حتى الاستاد الذهبي!',
       cover: 'assets/cover_hoops_pro.jpg',
       worlds: ['ملعب الغروب', 'ملعب النجوم', 'الاستاد الذهبي']
+    },
+    {
+      id: 'curve-kick',
+      section: 'sports',
+      title: 'ركلات الأبطال',
+      badge: '⚽ تسديد مقوّس',
+      control: 'سحب وتقويس',
+      desc: 'قوّس الكرة حوالين الحائط البشري وسجّل في التسعين الذهبية عبر 3 استادات عالمية!',
+      cover: 'assets/cover_curve_kick.jpg',
+      worlds: ['ملعب الحي', 'استاد الأبطال', 'نهائي الكأس']
     }
   ];
 
   const RANKS = [
     { min: 0, title: 'بطل جديد', color: '#94a3b8' },
-    { min: 30, title: 'مغامر شجاع', color: '#38bdf8' },
-    { min: 100, title: 'نجم الألعاب', color: '#10b981' },
-    { min: 220, title: 'قائد الأبطال', color: '#f59e0b' },
-    { min: 360, title: 'ملك التحدي', color: '#f97316' },
-    { min: 480, title: 'أسطورة يلا أركيد', color: '#fbbf24' }
+    { min: 45, title: 'مغامر شجاع', color: '#38bdf8' },
+    { min: 150, title: 'نجم الألعاب', color: '#10b981' },
+    { min: 320, title: 'قائد الأبطال', color: '#f59e0b' },
+    { min: 520, title: 'ملك التحدي', color: '#f97316' },
+    { min: 720, title: 'أسطورة يلا أركيد', color: '#fbbf24' }
   ];
 
   let highScores = Store.get('scores', {});
@@ -297,7 +327,7 @@
               <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-extrabold text-amber-400 tabular-nums">★ ${secStars}/${secMax}</span>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             ${secGames.map(g => renderGameCard(g, sec)).join('')}
           </div>
         </section>`;
