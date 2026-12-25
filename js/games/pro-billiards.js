@@ -693,6 +693,7 @@
 
     return {
       pause() {
+        if (ended) { api.onPauseChange(false); return; }
         paused = true;
         holdTurn = 0;
         dragging = false;

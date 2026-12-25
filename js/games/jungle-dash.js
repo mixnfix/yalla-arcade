@@ -690,6 +690,7 @@
 
     return {
       pause() {
+        if (ended) { api.onPauseChange(false); return; }
         paused = true;
         api.onPauseChange(true);
         overlay.show({

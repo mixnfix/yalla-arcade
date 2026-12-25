@@ -565,7 +565,7 @@
     return {
       restart: buildLevel,
       pause() { paused = true; cancelAnimationFrame(raf); overlay.show({ title: 'إيقاف مؤقت', buttonText: 'كمّل السباق', onAction: () => this.resume() }); },
-      resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); raf = requestAnimationFrame(loop); },
+      resume() { paused = false; api.onPauseChange(false); overlay.hide(); lastTs = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
       onThemeChange: draw,
       destroy() {
         running = false; cancelAnimationFrame(raf);
