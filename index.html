@@ -270,11 +270,6 @@
       </div>
     </section>
 
-    <!-- Quick Mobile Tips Footer -->
-    <footer class="pt-2 border-t border-[var(--border)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
-      <span>مصمم خصيصاً لشاشات الموبايل — يدعم اللمس والسحب ولوحة المفاتيح.</span>
-      <span id="footer-stats" class="tabular-nums">عدد مرات اللعب: 0</span>
-    </footer>
   </main>
 
   <!-- Full-Screen Game Modal -->
@@ -2465,7 +2460,6 @@
         gamesCount: document.getElementById('games-count'),
         emptyState: document.getElementById('empty-state'),
         resetFilter: document.getElementById('btn-reset-filter'),
-        footerStats: document.getElementById('footer-stats'),
         modal: document.getElementById('game-modal'),
         stageTitle: document.getElementById('stage-game-title'),
         stageContainer: document.getElementById('stage-container'),
@@ -2488,7 +2482,6 @@
         const sum = Object.values(highScores).reduce((acc, v) => acc + (Number(v) || 0), 0);
         els.totalScore.textContent = sum.toLocaleString('ar-EG');
         els.featuredBest.textContent = `أعلى سكور: ${highScores.meteor || 0}`;
-        els.footerStats.textContent = `عدد مرات اللعب: ${totalPlays}`;
       }
 
       function renderCategories() {
