@@ -123,6 +123,16 @@
       worlds: ['عالم الشعاب', 'السفينة الغارقة', 'كهف الكريستال']
     },
     {
+      id: 'jungle-dash',
+      section: 'adventure',
+      title: 'ركض الأدغال',
+      badge: '🦁 جري ومغامرة',
+      control: 'سحب / أزرار',
+      desc: 'اركض بالشبل الشجاع واقفز فوق الجذوع واجمع الذهب والمغناطيس عبر غابة النخيل ومعبد الذهب!',
+      cover: 'assets/cover_jungle_dash.jpg',
+      worlds: ['غابة النخيل', 'معبد الذهب', 'شلالات القمر']
+    },
+    {
       id: 'castle-siege',
       section: 'kingdom',
       title: 'حصار القلعة',
@@ -203,6 +213,16 @@
       worlds: ['حديقة القلعة', 'جسر الصحراء', 'برج النجوم']
     },
     {
+      id: 'magic-pinball',
+      section: 'kingdom',
+      title: 'بينبول القصر',
+      badge: '🔮 فيزياء بينبول',
+      control: 'لمس / أزرار',
+      desc: 'أطلق الكرة الفضية وحرّك الزعانف الملكية لتصيب جواهر الياقوت والزمرد وتحقق مضاعف القصر!',
+      cover: 'assets/cover_magic_pinball.jpg',
+      worlds: ['قاعة الياقوت', 'قصر الزمرد', 'برج الكريستال']
+    },
+    {
       id: 'oasis-golf',
       section: 'sports',
       title: 'جولف الواحة',
@@ -281,16 +301,26 @@
       desc: 'انطلق بين بوابات الأعلام واقفز من المنحدرات الثلجية لجمع الميداليات عبر 3 قمم جبلية!',
       cover: 'assets/cover_snow_slalom.jpg',
       worlds: ['قمة الصنوبر', 'وادي الجليد', 'بطولة الألب']
+    },
+    {
+      id: 'table-pingpong',
+      section: 'sports',
+      title: 'بطل البينج بونج',
+      badge: '🏓 تنس طاولة',
+      control: 'سحب / أزرار',
+      desc: 'قوّس الكرة بالدوران الجانبي وأطلق الضربة الدوارة المشتعلة 🔥 ضد منافسين محترفين في 3 بطولات!',
+      cover: 'assets/cover_table_pingpong.jpg',
+      worlds: ['نادي الأبطال', 'بطولة الصيف', 'النهائي العالمي']
     }
   ];
 
   const RANKS = [
     { min: 0, title: 'بطل جديد', color: '#94a3b8' },
-    { min: 140, title: 'مغامر شجاع', color: '#38bdf8' },
-    { min: 450, title: 'نجم الألعاب', color: '#10b981' },
-    { min: 900, title: 'قائد الأبطال', color: '#f59e0b' },
-    { min: 1450, title: 'ملك التحدي', color: '#f97316' },
-    { min: 1920, title: 'أسطورة يلا أركيد', color: '#fbbf24' }
+    { min: 160, title: 'مغامر شجاع', color: '#38bdf8' },
+    { min: 520, title: 'نجم الألعاب', color: '#10b981' },
+    { min: 1020, title: 'قائد الأبطال', color: '#f59e0b' },
+    { min: 1650, title: 'ملك التحدي', color: '#f97316' },
+    { min: 2160, title: 'أسطورة يلا أركيد', color: '#fbbf24' }
   ];
 
   let highScores = Store.get('scores', {});
