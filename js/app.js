@@ -253,7 +253,7 @@
       const active = activeSection === t.id;
       return `
         <button type="button" data-sec="${t.id}"
-          class="btn-tactile shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-extrabold border transition-colors ${
+          class="btn-tactile shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-extrabold border transition-colors ${
             active
               ? 'bg-[var(--primary)] text-white border-transparent shadow-md'
               : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]'
