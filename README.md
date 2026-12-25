@@ -16,5 +16,5 @@
 - وضع ليلي ونهاري مع حفظ تلقائي لأعلى النتائج في `localStorage`.
 
 ## اللعب مباشرة
-افتح الموقع عبر **GitHub Pages**:
-https://mixnfix.github.io/yalla-arcade/
+افتح الموقع مباشرة عبر الرابط:
+https://y.mixnfix.com
