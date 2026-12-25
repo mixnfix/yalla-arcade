@@ -93,6 +93,16 @@
       worlds: ['بحيرة اللوتس', 'أنهار الجليد', 'شلالات الذهب']
     },
     {
+      id: 'cloud-jump',
+      section: 'adventure',
+      title: 'قفز السحاب',
+      badge: '🪂 تسلق السماء',
+      control: 'سحب / أزرار',
+      desc: 'اقفز فوق السحب والينابيع الذهبية وانطلق بصاروخ السماء عبر الغيوم والشفق ومدار القمر!',
+      cover: 'assets/cover_cloud_jump.jpg',
+      worlds: ['وادي الغيوم', 'جبال الشفق', 'مدار القمر']
+    },
+    {
       id: 'castle-siege',
       section: 'kingdom',
       title: 'حصار القلعة',
@@ -143,6 +153,16 @@
       worlds: ['المدينة المشمسة', 'قلعة السحاب', 'برج النجوم']
     },
     {
+      id: 'jewel-quest',
+      section: 'kingdom',
+      title: 'مملكة الجواهر',
+      badge: '💎 ذكاء ومطابقة',
+      control: 'سحب وتبديل',
+      desc: 'طابق الجواهر اللامعة لتصنع جواهر البرق والقنبلة واكسر الجليد بالمطرقة الذهبية!',
+      cover: 'assets/cover_jewel_quest.jpg',
+      worlds: ['خزينة السلطان', 'كهف الجليد', 'معبد الشمس']
+    },
+    {
       id: 'oasis-golf',
       section: 'sports',
       title: 'جولف الواحة',
@@ -191,16 +211,26 @@
       desc: 'اسحب القوس وأصِب منتصف الهدف والتفاحة الذهبية والبالونات مع تركيز الصقر في 3 ميادين!',
       cover: 'assets/cover_hero_archery.jpg',
       worlds: ['غابة الأبطال', 'ميدان القلعة', 'البطولة الذهبية']
+    },
+    {
+      id: 'air-hockey',
+      section: 'sports',
+      title: 'هوكي الأبطال',
+      badge: '🏒 هوكي سريع',
+      control: 'سحب باللمس',
+      desc: 'مباريات هوكي هوائي مثيرة بفيزياء ارتداد حقيقية وحلقات تسريع ضد خصم ذكي متدرج!',
+      cover: 'assets/cover_air_hockey.jpg',
+      worlds: ['صالة الجليد', 'حلبة النيون', 'استاد الذهب']
     }
   ];
 
   const RANKS = [
     { min: 0, title: 'بطل جديد', color: '#94a3b8' },
-    { min: 80, title: 'مغامر شجاع', color: '#38bdf8' },
-    { min: 260, title: 'نجم الألعاب', color: '#10b981' },
-    { min: 540, title: 'قائد الأبطال', color: '#f59e0b' },
-    { min: 880, title: 'ملك التحدي', color: '#f97316' },
-    { min: 1200, title: 'أسطورة يلا أركيد', color: '#fbbf24' }
+    { min: 100, title: 'مغامر شجاع', color: '#38bdf8' },
+    { min: 320, title: 'نجم الألعاب', color: '#10b981' },
+    { min: 660, title: 'قائد الأبطال', color: '#f59e0b' },
+    { min: 1050, title: 'ملك التحدي', color: '#f97316' },
+    { min: 1440, title: 'أسطورة يلا أركيد', color: '#fbbf24' }
   ];
 
   let highScores = Store.get('scores', {});
@@ -387,7 +417,7 @@
               <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-extrabold text-amber-400 tabular-nums">★ ${secStars}/${secMax}</span>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             ${secGames.map(g => renderGameCard(g, sec)).join('')}
           </div>
         </section>`;
