@@ -30,8 +30,8 @@
     const worldIdx = Math.min(2, Math.floor((level - 1) / 10));
     const WCFG = ARENAS[worldIdx];
     const winPts = 5 + worldIdx; // 5, 6, 7 points to win
-    const aiMaxSpeed = 165 + level * 6.4;
-    const baseBallSpeed = 275 + level * 5.2;
+    const aiMaxSpeed = 86 + level * 4.0;
+    const baseBallSpeed = 265 + level * 4.6;
 
     // Perspective table dimensions (normalized logical coords nx in [-1, 1], ny in [0, 1])
     // ny = 0 (AI far end), ny = 0.5 (Net), ny = 1 (Player near end)
@@ -172,7 +172,7 @@
 
     function updateHUD() {
       api.onScore(score);
-      api.onGoal(`م ${level}/30 · ${WCFG.name} · ${playerPts} - ${aiPts}`);
+      api.onGoal(`م ${level}/30 · ${WCFG.name} · أنت ${playerPts} - ${aiPts} الخصم`);
     }
 
     function startServe(toPlayer) {
@@ -189,11 +189,11 @@
 
     function launchServe() {
       const dirY = serveToPlayer ? 1 : -1;
-      ball.vx = (Math.random() - 0.5) * 0.72;
-      ball.vy = dirY * (0.92 + level * 0.015);
+      ball.vx = (Math.random() - 0.5) * 0.56;
+      ball.vy = dirY * (0.90 + level * 0.014);
       ball.spin = 0;
-      ball.z = 22;
-      ball.vz = 70;
+      ball.z = 24;
+      ball.vz = 85;
       SFX.putt();
     }
 
@@ -285,16 +285,17 @@
       const prevPx = playerX;
       if (targetNx !== null) {
         const dx = targetNx - playerX;
-        playerX += Phys.clamp(dx * 16 * dt, -3.4 * dt, 3.4 * dt);
+        playerX += Phys.clamp(dx * 16 * dt, -3.6 * dt, 3.6 * dt);
       } else {
         const dir = (holdRight ? 1 : 0) - (holdLeft ? 1 : 0);
-        playerX += dir * 2.15 * dt;
+        playerX += dir * 2.25 * dt;
       }
       playerX = Phys.clamp(playerX, -0.95, 0.95);
       playerVx = (playerX - prevPx) / Math.max(0.001, dt);
 
-      // Adaptive AI tracking
-      const aiTarget = ball.vy < 0 ? Phys.clamp(ball.nx + ball.spin * 0.08, -0.88, 0.88) : 0;
+      // Adaptive AI tracking (reacts once ball nears its side on lower levels, making angled shots rewarding!)
+      const aiSeesBall = ball.vy < 0 && ball.ny < (0.58 + level * 0.012);
+      const aiTarget = aiSeesBall ? Phys.clamp(ball.nx, -0.86, 0.86) : 0;
       const aiStep = (aiMaxSpeed / tblTopHalfW) * dt;
       aiX += Phys.clamp(aiTarget - aiX, -aiStep, aiStep);
 
@@ -312,16 +313,19 @@
       ball.nx += ball.vx * speedScale * dt;
       ball.ny += ball.vy * speedScale * dt;
 
-      // Side air bounce (gentle cushion so curve stays exciting inside arena)
-      if (ball.nx < -1.06) { ball.nx = -1.06; ball.vx = Math.abs(ball.vx) * 0.85; }
-      if (ball.nx > 1.06) { ball.nx = 1.06; ball.vx = -Math.abs(ball.vx) * 0.85; }
+      // Side air cushion (inverts & dampens spin so ball never hugs a wall)
+      if (ball.nx < -1.02) { ball.nx = -1.02; ball.vx = Math.abs(ball.vx) * 0.82; ball.spin *= -0.45; }
+      if (ball.nx > 1.02) { ball.nx = 1.02; ball.vx = -Math.abs(ball.vx) * 0.82; ball.spin *= -0.45; }
 
-      // Vertical table bounce physics
+      // Vertical table bounce physics (ensuring clean visual clearance over the net)
       ball.vz -= 460 * dt;
       ball.z += ball.vz * dt;
+      if (Math.abs(ball.ny - 0.5) < 0.08 && ball.z < 18) {
+        ball.z = 18;
+      }
       if (ball.z < 0 && ball.ny >= 0 && ball.ny <= 1) {
         ball.z = 0;
-        ball.vz = Math.max(125, Math.abs(ball.vz) * 0.78);
+        ball.vz = Math.max(135, Math.abs(ball.vz) * 0.80);
         SFX.tap();
       }
 
@@ -331,22 +335,22 @@
       if (ball.trail.length > 12) ball.trail.shift();
 
       // Player paddle hit check (near ny = 0.95)
-      if (ball.vy > 0 && ball.ny >= 0.90 && ball.ny <= 1.04) {
+      if (ball.vy > 0 && ball.ny >= 0.89 && ball.ny <= 1.05) {
         const hitDiff = ball.nx - playerX;
-        if (Math.abs(hitDiff) <= 0.30) {
+        if (Math.abs(hitDiff) <= 0.31) {
           rally++;
           const isSmash = smashArmed;
           smashArmed = false;
           if (isSmash) smashMeter = 0;
-          else smashMeter = Math.min(100, smashMeter + 34);
+          else smashMeter = Math.min(100, smashMeter + 45);
           syncSmashBtn();
 
-          ball.ny = 0.89;
-          const mult = isSmash ? 1.48 : Math.min(1.26, 1 + rally * 0.03);
+          ball.ny = 0.88;
+          const mult = isSmash ? 1.52 : Math.min(1.26, 1 + rally * 0.03);
           ball.vy = -mult * (0.98 + level * 0.014);
-          ball.vx = hitDiff * 2.15 + Phys.clamp(playerVx * 0.22, -0.7, 0.7);
-          ball.spin = Phys.clamp(playerVx * 0.65 + (isSmash ? Math.sign(hitDiff || 1) * 1.1 : 0), -1.6, 1.6);
-          ball.vz = isSmash ? 145 : 175;
+          ball.vx = hitDiff * 2.25 + Phys.clamp(playerVx * 0.25, -0.75, 0.75);
+          ball.spin = Phys.clamp(playerVx * 0.7 + (isSmash ? Math.sign(hitDiff || 1) * 1.2 : 0), -1.7, 1.7);
+          ball.vz = isSmash ? 155 : 185;
           ball.smash = isSmash;
 
           score += isSmash ? 45 : 15;
@@ -368,14 +372,14 @@
       // AI paddle hit check (far ny = 0.05)
       if (ball.vy < 0 && ball.ny <= 0.10 && ball.ny >= -0.04) {
         const aiDiff = ball.nx - aiX;
-        const aiReach = ball.smash ? 0.21 : 0.27;
+        const aiReach = ball.smash ? 0.17 : (0.21 + worldIdx * 0.025);
         if (Math.abs(aiDiff) <= aiReach) {
           rally++;
           ball.ny = 0.11;
-          ball.vy = Math.min(1.25, 0.96 + level * 0.013 + rally * 0.025);
-          ball.vx = aiDiff * 2.0 + (Math.random() - 0.5) * (0.35 + worldIdx * 0.16);
-          ball.spin = (Math.random() - 0.5) * (0.5 + worldIdx * 0.35);
-          ball.vz = 175;
+          ball.vy = Math.min(1.24, 0.94 + level * 0.012 + rally * 0.022);
+          ball.vx = aiDiff * 1.9 + (Math.random() - 0.5) * (0.38 + worldIdx * 0.14);
+          ball.spin = (Math.random() - 0.5) * (0.45 + worldIdx * 0.3);
+          ball.vz = 185;
           ball.smash = false;
           SFX.putt();
           fx.burst(sp.x, sp.y, '#7dd3fc', 6, 75);
@@ -455,14 +459,14 @@
 
     function drawPaddle(nx, ny, isPlayer) {
       const p = tableToScreen(nx, ny);
-      const pw = (isPlayer ? 42 : 34) * p.scale;
-      const ph = (isPlayer ? 13 : 10) * p.scale;
+      const pw = (isPlayer ? 56 : 42) * p.scale;
+      const ph = (isPlayer ? 15 : 11) * p.scale;
       ctx.save();
       ctx.translate(p.x, p.y);
       // Wooden handle
       ctx.fillStyle = '#d97706';
       ctx.beginPath();
-      ctx.roundRect(-4.5 * p.scale, isPlayer ? 4 : -14 * p.scale, 9 * p.scale, 13 * p.scale, 3);
+      ctx.roundRect(-5 * p.scale, isPlayer ? 4 : -14 * p.scale, 10 * p.scale, 14 * p.scale, 3);
       ctx.fill();
       // Rubber blade
       const col = isPlayer ? (smashArmed ? '#f97316' : '#ef4444') : '#1e293b';
@@ -504,23 +508,30 @@
     }
 
     function drawScoreboard() {
-      ctx.fillStyle = 'rgba(15,23,42,0.68)';
-      ctx.beginPath(); ctx.roundRect(W * 0.5 - 88, 12, 176, 36, 12); ctx.fill();
+      ctx.fillStyle = 'rgba(15,23,42,0.72)';
+      ctx.beginPath(); ctx.roundRect(W * 0.5 - 102, 10, 204, 42, 12); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.16)';
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      ctx.font = '900 18px Cairo, Tajawal, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      // Labels
+      ctx.font = '700 10px Cairo, Tajawal, sans-serif';
+      ctx.fillStyle = '#86efac';
+      ctx.fillText('أنت', W * 0.5 - 52, 20);
+      ctx.fillStyle = '#fda4af';
+      ctx.fillText('الخصم', W * 0.5 + 52, 20);
+      // Numbers
+      ctx.font = '900 17px Cairo, Tajawal, sans-serif';
       ctx.fillStyle = '#4ade80';
-      ctx.fillText(String(playerPts), W * 0.5 - 38, 31);
+      ctx.fillText(String(playerPts), W * 0.5 - 52, 37);
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '700 12px Cairo, Tajawal, sans-serif';
+      ctx.font = '700 11px Cairo, Tajawal, sans-serif';
       ctx.fillText(`الهدف ${winPts}`, W * 0.5, 31);
-      ctx.font = '900 18px Cairo, Tajawal, sans-serif';
+      ctx.font = '900 17px Cairo, Tajawal, sans-serif';
       ctx.fillStyle = '#fb7185';
-      ctx.fillText(String(aiPts), W * 0.5 + 38, 31);
+      ctx.fillText(String(aiPts), W * 0.5 + 52, 37);
     }
 
     function render() {

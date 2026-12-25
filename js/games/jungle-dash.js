@@ -29,8 +29,8 @@
 
     const worldIdx = Math.min(2, Math.floor((level - 1) / 10));
     const WCFG = WORLDS[worldIdx];
-    const targetDist = 720 + level * 36;
-    const baseSpeed = 225 + level * 5.2;
+    const targetDist = 860 + level * 42;
+    const baseSpeed = 220 + level * 5.0;
 
     const roadW = Math.round(W * 0.72);
     const roadX = Math.round((W - roadW) / 2);
@@ -493,9 +493,14 @@
           ctx.strokeStyle = '#d97706';
           ctx.lineWidth = 1.5;
           ctx.stroke();
-          // Moss spots
+          // Moss spots & crisp jump chevron indicator
           ctx.fillStyle = '#22c55e';
-          ctx.beginPath(); ctx.arc(-lw * 0.2, -5, 5, 0, Math.PI * 2); ctx.arc(lw * 0.18, -4, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-lw * 0.24, -5, 4.5, 0, Math.PI * 2); ctx.arc(lw * 0.24, -4, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('▲', 0, 0);
         } else {
           // Ancient stone boulder / totem (dodge lanes)
           Draw.glossySphere(ctx, 0, -4, 22, '#cbd5e1', '#64748b', '#1e293b', true);
@@ -606,6 +611,15 @@
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillText('❤️'.repeat(hearts) + '🖤'.repeat(Math.max(0, 3 - hearts)), W - 12, 20);
+
+      if (magnetTimer > 0) {
+        ctx.fillStyle = 'rgba(245,158,11,0.88)';
+        ctx.beginPath(); ctx.roundRect(14, 32, 68, 20, 8); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 11px Cairo, Tajawal, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🧲 ${Math.ceil(magnetTimer)}ث`, 48, 42);
+      }
     }
 
     function render() {

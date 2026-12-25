@@ -35,7 +35,7 @@
 
     const worldIdx = Math.min(2, Math.floor((level - 1) / 10));
     const WCFG = PALACES[worldIdx];
-    const targetScore = 450 + level * 115;
+    const targetScore = 780 + level * 155;
 
     const pad = 16;
     const playL = pad;
@@ -68,6 +68,8 @@
     let ball = { x: W * 0.5, y: flipY - 90, vx: 0, vy: 0, r: 9.5, waiting: true, trail: [] };
     let leftPressed = false;
     let rightPressed = false;
+    let leftKickT = 0;
+    let rightKickT = 0;
     let leftAng = 0.44;
     let rightAng = Math.PI - 0.44;
     let leftAngVel = 0;
@@ -171,6 +173,7 @@
     function triggerLeft(down) {
       if (down && !leftPressed && !paused && !ended) {
         if (ball.waiting) launchBall();
+        leftKickT = 0.14;
         SFX.tap();
         haptic(8);
       }
@@ -179,6 +182,7 @@
     function triggerRight(down) {
       if (down && !rightPressed && !paused && !ended) {
         if (ball.waiting) launchBall();
+        rightKickT = 0.14;
         SFX.tap();
         haptic(8);
       }
@@ -242,6 +246,8 @@
       comboTimer = 0;
       leftPressed = false;
       rightPressed = false;
+      leftKickT = 0;
+      rightKickT = 0;
       leftAng = 0.44;
       rightAng = Math.PI - 0.44;
       buildTable();
@@ -323,6 +329,8 @@
         comboTimer -= dt;
         if (comboTimer <= 0) combo = 0;
       }
+      if (leftKickT > 0) leftKickT = Math.max(0, leftKickT - dt);
+      if (rightKickT > 0) rightKickT = Math.max(0, rightKickT - dt);
 
       // Animate moving bumpers
       for (const b of bumpers) {
@@ -381,12 +389,13 @@
           }
         }
 
-        // Left & Right Flippers
+        // Left & Right Flippers (with 140ms kick grace window for crisp arcade feel)
         const lTipX = leftPivot.x + Math.cos(leftAng) * flipLen;
         const lTipY = leftPivot.y + Math.sin(leftAng) * flipLen;
-        const lSwingingUp = leftAngVel < -2;
-        if (collideSegment(leftPivot.x, leftPivot.y, lTipX, lTipY, 0.75, lSwingingUp ? 360 : 0, lSwingingUp ? 35 : 0, lSwingingUp ? -240 : 0)) {
+        const lSwingingUp = leftAngVel < -2 || leftKickT > 0;
+        if (collideSegment(leftPivot.x, leftPivot.y, lTipX, lTipY, 0.75, lSwingingUp ? 375 : 0, lSwingingUp ? 40 : 0, lSwingingUp ? -255 : 0)) {
           if (lSwingingUp) {
+            leftKickT = 0;
             SFX.launch();
             haptic(10);
             fx.burst(ball.x, ball.y, '#fde047', 7, 90);
@@ -395,9 +404,10 @@
 
         const rTipX = rightPivot.x + Math.cos(rightAng) * flipLen;
         const rTipY = rightPivot.y + Math.sin(rightAng) * flipLen;
-        const rSwingingUp = rightAngVel > 2;
-        if (collideSegment(rightPivot.x, rightPivot.y, rTipX, rTipY, 0.75, rSwingingUp ? 360 : 0, rSwingingUp ? -35 : 0, rSwingingUp ? -240 : 0)) {
+        const rSwingingUp = rightAngVel > 2 || rightKickT > 0;
+        if (collideSegment(rightPivot.x, rightPivot.y, rTipX, rTipY, 0.75, rSwingingUp ? 375 : 0, rSwingingUp ? -40 : 0, rSwingingUp ? -255 : 0)) {
           if (rSwingingUp) {
+            rightKickT = 0;
             SFX.launch();
             haptic(10);
             fx.burst(ball.x, ball.y, '#fde047', 7, 90);
